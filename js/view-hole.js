@@ -95,7 +95,8 @@ function gpsCard() {
 /** 次の番手の提案（球の場所を押すボタンつき） */
 function suggestCard(n, h) {
   const s = suggest(n),
-    tip = lieTip(n, h);
+    tip = lieTip(n, h),
+    miss = h.green ? "" : recMissLine(s.rec); // v45：勧めた番手の、練習のミス率（番手は変えない）
   return (
     '<div class="sug">' +
     lieRow(n, h) +
@@ -106,6 +107,7 @@ function suggestCard(n, h) {
     esc(s.n) +
     "</div>" +
     (tip ? '<div class="n" style="margin-top:4px;font-weight:700">' + esc(tip) + "</div>" : "") +
+    (miss ? '<div class="n" id="sugmiss" style="margin-top:4px">' + esc(miss) + "</div>" : "") +
     "</div>"
   );
 }

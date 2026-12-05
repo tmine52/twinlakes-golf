@@ -11,6 +11,7 @@
  *   v38 から：swing に "h"（ハーフスイング）も使う。1球の4つ目に "f"／"h"／"o"（それ以外）を書くと、その球だけスイングを変える
  *   v42 から（本人の依頼「ミスもカウントして、振りの大きさ別に飛距離とミス率を集計・分析したい」）：
  *     スイング：w 腰高／h ハーフ／q スリークォーター／f フル／o その他（ラウンド練習・スイングを言っていない球）。p（11/7 の小さめ）は「その他」に数える
+ *     5つ目（v45）：練習ラウンド・実力テストの球だけに付ける、ホール番号（0＝ホールが分からない）。スイングがその回の基本のときは4つ目を null にする
  *     ミス：0 当たり／1 または "m" ミスショット（種類不明）／"d" ダフり／"t" トップ／"ob" OB／"w" 池。"s" スライス・"k" フックは「曲がり」でミスには数えない
  *     キャリー・合計が分からないミス（OB とだけ言った球など）は null のまま入れて、ミスの数に数える
  */
@@ -574,13 +575,13 @@ const PRACTICE = [
         [186, 201, "s", "f"],
         [168, 185, "k", "f"],
         [135, 146, 0, "f"],
-        [143, 160, 0, "o"],
-        [96, 102, 0, "o"],
-        [150, 172, 0, "o"],
-        [122, 133, 0, "o"],
-        [130, 152, "d", "o"],
-        [134, 135, 0, "o"],
-        [171, 192, 0, "o"],
+        [143, 160, 0, "o", 0],
+        [96, 102, 0, "o", 0],
+        [150, 172, 0, "o", 0],
+        [122, 133, 0, "o", 0],
+        [130, 152, "d", "o", 0],
+        [134, 135, 0, "o", 0],
+        [171, 192, 0, "o", 0],
       ],
       "3W": [
         [147, 192, 0, "o"],
@@ -598,9 +599,9 @@ const PRACTICE = [
         [169, 190, 0, "o"],
       ],
       "5U": [
-        [161, 174, 0, "o"],
-        [147, 160, "s", "o"],
-        [166, 183, 0, "o"],
+        [161, 174, 0, "o", 0],
+        [147, 160, "s", "o", 0],
+        [166, 183, 0, "o", 0],
       ],
       "6I": [
         [133, 148, 0],
@@ -657,25 +658,25 @@ const PRACTICE = [
         [100, 114, 0, "q"],
         [74, 87, 0, "q"],
         [107, 120, 0, "q"],
-        [105, 118, "s", "o"],
-        [107, 109, 0, "o"],
-        [110, 121, 0, "o"],
+        [105, 118, "s", "o", 0],
+        [107, 109, 0, "o", 0],
+        [110, 121, 0, "o", 0],
       ],
       PW: [
-        [71, 79, 0, "o"],
-        [99, 108, 0, "q"],
+        [71, 79, 0, "o", 0],
+        [99, 108, 0, "q", 0],
       ],
       AW: [
-        [78, 88, 0, "o"],
-        [63, 70, 0],
-        [61, 67, 0],
-        [71, 78, 0, "o"],
-        [71, 81, 0, "o"],
-        [68, 77, 0, "o"],
+        [78, 88, 0, "o", 0],
+        [63, 70, 0, null, 0],
+        [61, 67, 0, null, 0],
+        [71, 78, 0, "o", 0],
+        [71, 81, 0, "o", 0],
+        [68, 77, 0, "o", 0],
       ],
       SW: [
-        [39, 43, 0, "o"],
-        [41, 44, 0, "o"],
+        [39, 43, 0, "o", 0],
+        [41, 44, 0, "o", 0],
       ],
     },
   },
@@ -686,13 +687,13 @@ const PRACTICE = [
     swing: "h",
     s: {
       "1W": [
-        [154, 170, 0, "o"],
-        [170, 189, 0],
+        [154, 170, 0, "o", 0],
+        [170, 189, 0, null, 0],
       ],
       "3W": [
         [144, 164, 0],
-        [124, 134, 0, "o"],
-        [117, 134, 0, "o"],
+        [124, 134, 0, "o", 0],
+        [117, 134, 0, "o", 0],
       ],
       "5W": [
         [143, 162, 0, "o"],
@@ -702,25 +703,25 @@ const PRACTICE = [
       "4U": [
         [69, 105, 0, "o"],
         [149, 169, 0],
-        [162, 181, 0, "o"],
-        [177, 193, "k", "o"],
-        [144, 163, 0, "o"],
-        [null, null, "ob", "o"],
-        [153, 171, 0, "o"],
-        [131, 150, 0, "o"],
-        [null, null, "d", "o"],
+        [162, 181, 0, "o", 0],
+        [177, 193, "k", "o", 0],
+        [144, 163, 0, "o", 0],
+        [null, null, "ob", "o", 0],
+        [153, 171, 0, "o", 0],
+        [131, 150, 0, "o", 0],
+        [null, null, "d", "o", 0],
       ],
       "5U": [
         [170, 188, 0, "o"],
         [146, 160, 0],
-        [176, 189, 0, "o"],
-        [183, 201, 0, "f"],
+        [176, 189, 0, "o", 0],
+        [183, 201, 0, "f", 0],
       ],
       "6I": [
-        [123, 138, 0, "o"],
-        [77, 99, "d", "o"],
-        [null, null, "ob", "o"],
-        [151, 169, 0, "o"],
+        [123, 138, 0, "o", 0],
+        [77, 99, "d", "o", 0],
+        [null, null, "ob", "o", 0],
+        [151, 169, 0, "o", 0],
       ],
       "7I": [
         [140, 153, 0, "q"],
@@ -735,8 +736,8 @@ const PRACTICE = [
         [125, 138, 0, "q"],
         [126, 131, 0, "q"],
         [101, 115, 0, "q"],
-        [110, 109, 0, "o"],
-        [98, 108, "d", "o"],
+        [110, 109, 0, "o", 0],
+        [98, 108, "d", "o", 0],
       ],
       "9I": [
         [55, 67, 0, "w"],
@@ -749,8 +750,8 @@ const PRACTICE = [
         [79, 91, 0, "o"],
       ],
       PW: [
-        [70, 85, 0, "o"],
-        [92, 108, 0],
+        [70, 85, 0, "o", 0],
+        [92, 108, 0, null, 0],
       ],
     },
   },
@@ -770,8 +771,8 @@ const PRACTICE = [
         [58, 67, 0],
         [46, 55, "d"],
         [67, 76, 0],
-        [75, 80, 0, "o"],
-        [53, 64, 0, "o"],
+        [75, 80, 0, "o", 0],
+        [53, 64, 0, "o", 3],
       ],
       "9I": [
         [108, 120, 0],
@@ -787,7 +788,7 @@ const PRACTICE = [
         [105, 116, 0],
         [120, 131, 0, "q"],
         [107, 119, 0, "q"],
-        [75, 78, "w", "o"],
+        [75, 78, "w", "o", 0],
       ],
       "8I": [
         [82, 95, 0],
@@ -807,15 +808,15 @@ const PRACTICE = [
         [99, 117, 0],
         [152, 166, 0, "q"],
         [116, 131, 0, "q"],
-        [72, 92, 0, "o"],
-        [83, 102, "d", "o"],
-        [127, 143, 0, "o"],
-        [128, 134, "s", "o"],
-        [null, 142, "ob", "o"],
-        [130, 145, 0, "o"],
-        [78, 94, 0, "w"],
-        [109, 125, 0, "o"],
-        [126, 133, "ob", "o"],
+        [72, 92, 0, "o", 0],
+        [83, 102, "d", "o", 4],
+        [127, 143, 0, "o", 4],
+        [128, 134, "s", "o", 4],
+        [null, 142, "ob", "o", 0],
+        [130, 145, 0, "o", 0],
+        [78, 94, 0, "w", 0],
+        [109, 125, 0, "o", 0],
+        [126, 133, "ob", "o", 0],
       ],
       "6I": [
         [53, 72, 0, "w"],
@@ -828,10 +829,10 @@ const PRACTICE = [
         [148, 163, 0],
         [105, 121, 0],
         [83, 105, "d"],
-        [77, 96, "d", "o"],
-        [null, 150, 0, "o"],
-        [81, 100, 0, "o"],
-        [70, 76, "d", "o"],
+        [77, 96, "d", "o", 3],
+        [null, 150, 0, "o", 5],
+        [81, 100, 0, "o", 5],
+        [70, 76, "d", "o", 5],
       ],
       "5U": [
         [155, 171, 0],
@@ -839,9 +840,9 @@ const PRACTICE = [
         [107, 125, "d", "o"],
         [171, 186, 0, "f"],
         [149, 167, 0, "q"],
-        [145, 165, 0, "o"],
-        [67, 90, "d", "o"],
-        [null, null, "ob", "o"],
+        [145, 165, 0, "o", 0],
+        [67, 90, "d", "o", 0],
+        [null, null, "ob", "o", 0],
       ],
       "4U": [
         [182, 200, "s", "f"],
@@ -849,19 +850,19 @@ const PRACTICE = [
         [177, 189, "s", "o"],
         [134, 153, 0],
         [105, 129, 0],
-        [149, 169, "ob", "o"],
-        [76, 101, "m", "o"],
-        [106, 121, 0, "o"],
-        [34, 63, "t", "o"],
-        [null, null, "ob", "o"],
+        [149, 169, "ob", "o", 0],
+        [76, 101, "m", "o", 0],
+        [106, 121, 0, "o", 0],
+        [34, 63, "t", "o", 0],
+        [null, null, "ob", "o", 0],
       ],
       "5W": [
-        [null, null, "ob", "o"],
-        [169, 185, 0, "o"],
-        [174, 185, "ob", "o"],
-        [129, 124, "ob", "o"],
+        [null, null, "ob", "o", 0],
+        [169, 185, 0, "o", 0],
+        [174, 185, "ob", "o", 0],
+        [129, 124, "ob", "o", 0],
       ],
-      SW: [[31, 35, 0, "o"]],
+      SW: [[31, 35, 0, "o", 4]],
     },
   },
 ];
@@ -959,6 +960,8 @@ function clubShots() {
           sw: ["w", "h", "q", "f"].includes(sw) ? sw : "o",
           full: sw === "f",
           known: p.d >= "2026-11-07",
+          rd: x.length > 4, // v45：練習ラウンド・実力テストの球
+          hole: x.length > 4 ? x[4] : null,
         });
       }),
     ),
@@ -1184,7 +1187,7 @@ function missSummary(pr) {
   return (
     '<div class="h" style="margin-top:8px">番手ごとのミス率（11/7 からの練習）</div>' +
     '<p class="note">ミス＝本人がダフり・トップ・OB・池・ミスショットと言った球（距離が分からない球も数えます）。スライス・フックは「曲がり」として別に数え、ミスには入れません。太字は、10球以上の番手でミス率が高い3本です。</p>' +
-    '<div style="overflow-x:auto"><table class="swt" style="font-size:13px"><tr><th>番手</th><th>ミス率</th><th>内訳</th></tr>' +
+    '<div style="overflow-x:auto" id="missum"><table class="swt" style="font-size:13px"><tr><th>番手</th><th>ミス率</th><th>内訳</th></tr>' +
     list
       .map(
         (x) =>
@@ -1207,6 +1210,177 @@ function missSummary(pr) {
   );
 }
 
+/** ミスの数とOBの数（11/7 からの分） */
+function missCount(a) {
+  const k = a.filter((x) => x.known);
+  return { n: k.length, m: k.filter((x) => x.miss).length, ob: k.filter((x) => x.mk === "ob").length };
+}
+
+/** 割合の表示「3/20＝15%」（数が0なら —） */
+function pct(m, n) {
+  return n ? m + "/" + n + "＝" + Math.round((m / n) * 100) + "%" : "—";
+}
+
+/**
+ * v45：場面別（打ち分け／練習ラウンド・実力テスト）のミス率。
+ * 全体・日ごと・番手ごと（練習ラウンドの球がある番手だけ）。OB がどの場面で出ているかを見る
+ */
+function sceneSummary(pr) {
+  const k = pr.filter((x) => x.known),
+    rg = k.filter((x) => !x.rd),
+    rd = k.filter((x) => x.rd),
+    row = (label, a, cls) => {
+      const c = missCount(a);
+      return (
+        "<tr" +
+        (cls ? ' class="' + cls + '"' : "") +
+        "><td>" +
+        label +
+        "</td><td>" +
+        c.n +
+        "</td><td>" +
+        pct(c.m, c.n) +
+        "</td><td>" +
+        c.ob +
+        "</td></tr>"
+      );
+    };
+  if (!rd.length) return "";
+  const days = [...new Set(rd.map((x) => x.d))].sort();
+  const clubs = R.clubs.map((c) => c.name).filter((c) => rd.some((x) => x.c === c));
+  return (
+    '<div class="h" style="margin-top:8px" id="scene">場面別のミス率（打ち分け／練習ラウンド）</div>' +
+    '<p class="note">「打ち分け」は振りの大きさを決めて番手ごとに打った球、「練習ラウンド」は練習ラウンド・実力テスト（12/1・12/3・12/4。録音で「練習ラウンド」「実力テスト」と言ったあとの球）です。</p>' +
+    '<div style="overflow-x:auto"><table class="swt" style="font-size:13px"><tr><th>場面</th><th>球</th><th>ミス率</th><th>OB</th></tr>' +
+    row("打ち分け", rg) +
+    row("練習ラウンド", rd, "sum") +
+    days
+      .map((d) =>
+        row(
+          "　" + md(d),
+          rd.filter((x) => x.d === d),
+        ),
+      )
+      .join("") +
+    "</table></div>" +
+    '<div style="overflow-x:auto"><table class="swt" style="font-size:13px;margin-top:6px"><tr><th>番手</th><th>打ち分け</th><th>練習ラウンド</th><th>OB</th></tr>' +
+    clubs
+      .map((c) => {
+        const a = missCount(rg.filter((x) => x.c === c)),
+          b = missCount(rd.filter((x) => x.c === c));
+        return (
+          "<tr><td>" +
+          c +
+          "</td><td>" +
+          pct(a.m, a.n) +
+          "</td><td>" +
+          pct(b.m, b.n) +
+          "</td><td>" +
+          b.ob +
+          "</td></tr>"
+        );
+      })
+      .join("") +
+    "</table></div>" +
+    '<p class="note">OB の列は、練習ラウンドの OB の数です。</p>'
+  );
+}
+
+/** v45：番手1本の、練習の記録の要約（アドバイス画面に出す。11/7 からの分） */
+function clubFacts(name) {
+  const a = clubShots().filter((x) => x.k === "練習" && x.known && x.c === name);
+  if (!a.length) return "";
+  const ds = a.map((x) => x.d).sort(),
+    med = SWINGS.filter(([sw]) => sw !== "o")
+      .map(([sw, label]) => {
+        const v = a.filter((x) => x.sw === sw && !x.miss && x.tot != null).map((x) => x.tot);
+        return v.length >= 3 ? label + " " + Math.round(quant(v, 0.5)) + "Y" : "";
+      })
+      .filter(Boolean),
+    c = missCount(a),
+    r = missCount(a.filter((x) => x.rd));
+  return (
+    "練習の記録（" +
+    md(ds[0]) +
+    "〜" +
+    md(ds[ds.length - 1]) +
+    "・" +
+    c.n +
+    "球）：" +
+    (med.length ? med.join("・") + "（3球以上の振りの、合計の真ん中）。" : "") +
+    "ミス率 " +
+    Math.round((c.m / c.n) * 100) +
+    "%" +
+    (c.ob ? "（OB " + c.ob + "）" : "") +
+    "。" +
+    (r.n >= 3 ? "練習ラウンドでは " + pct(r.m, r.n) + "。" : "")
+  );
+}
+
+/** v45：番手の勧めに添える、練習のミス率（10球以上の番手だけ。高い番手には、近い距離でミスの少ない番手も添える） */
+function recMissLine(rec) {
+  if (!rec) return "";
+  const pr = clubShots().filter((x) => x.k === "練習" && x.known),
+    stat = (c) => {
+      const k = pr.filter((x) => x.c === c.name);
+      return { c, n: k.length, r: k.length ? k.filter((x) => x.miss).length / k.length : 0 };
+    };
+  const out = R.clubs
+    .filter((c) => rec === c.name || rec.indexOf(c.name) >= 0)
+    .map(stat)
+    .filter((s) => s.n >= 10)
+    .map((s) => {
+      let t = s.c.name + "：練習のミス " + Math.round(s.r * 100) + "%（" + s.n + "球）";
+      if (s.r >= 0.25) {
+        const alt = R.clubs
+          .filter((c) => c.name !== s.c.name && Math.abs(cd(c) - cd(s.c)) <= 15)
+          .map(stat)
+          .filter((x) => x.n >= 10 && x.r <= s.r - 0.1)
+          .sort((p, q) => p.r - q.r)[0];
+        if (alt)
+          t += "。近い距離の " + alt.c.name + "（" + cd(alt.c) + "Y）は " + Math.round(alt.r * 100) + "%";
+      }
+      return t;
+    });
+  return out.length ? out.join("　") + "。" : "";
+}
+
+/** v45：腰高の距離の一覧（入れていない番手と、練習の腰高の真ん中。3球以上あれば「入れる」） */
+function waistList() {
+  const pr = clubShots().filter((x) => x.k === "練習" && x.sw === "w" && !x.miss && x.tot != null);
+  return (
+    '<div class="h" style="margin-top:10px" id="waistlist">腰高の距離（練習の記録から）</div>' +
+    '<div style="overflow-x:auto"><table class="swt" style="font-size:13px"><tr><th>番手</th><th>今</th><th>練習の真ん中</th><th></th></tr>' +
+    R.clubs
+      .map((c, i) => {
+        const v = pr.filter((x) => x.c === c.name).map((x) => x.tot),
+          m = v.length ? Math.round(quant(v, 0.5)) : null,
+          to = m != null ? Math.round(m / 5) * 5 : null;
+        return (
+          "<tr><td>" +
+          esc(c.name) +
+          "</td><td>" +
+          (c.waist > 0 ? c.waist + "Y" : waistOf(c) + "Y（仮）") +
+          "</td><td>" +
+          (v.length ? m + "Y（" + v.length + "球）" : "まだ測っていません") +
+          "</td><td>" +
+          (v.length >= 3 && to !== c.waist
+            ? '<button class="ghost" style="min-height:32px;padding:0 6px;font-size:13px" data-wset="' +
+              i +
+              '" data-wto="' +
+              to +
+              '">' +
+              to +
+              "Yを入れる</button>"
+            : "") +
+          "</td></tr>"
+        );
+      })
+      .join("") +
+    '</table></div><p class="note">練習で腰高と言った球（ミスを除く）の、合計の真ん中です。3球以上ある番手だけ、5Y単位で「入れる」ボタンを出します（押すまで変えません）。</p>'
+  );
+}
+
 /** 練習ラウンド（シミュレーター）の成績表と、GDR の実力指数 */
 function practiceRoundCard() {
   const rounds = PRACTICE_ROUNDS.slice()
@@ -1214,7 +1388,8 @@ function practiceRoundCard() {
     .map((r) => {
       const tp = r.par.reduce((a, b) => a + b, 0),
         ts = r.score.reduce((a, b) => a + b, 0),
-        ob = clubShots().filter((x) => x.k === "練習" && x.d === r.d && x.mk === "ob").length;
+        ob = clubShots().filter((x) => x.k === "練習" && x.d === r.d && x.mk === "ob").length,
+        rc = missCount(clubShots().filter((x) => x.k === "練習" && x.d === r.d && x.rd));
       return (
         '<p class="note"><b>' +
         md(r.d) +
@@ -1234,6 +1409,9 @@ function practiceRoundCard() {
         "・パーオン率 " +
         r.paron +
         (ob ? "。この日の練習の記録の OB は " + ob + "球" : "") +
+        (rc.n
+          ? "（うち練習ラウンドの球 " + rc.n + "球・ミス " + pct(rc.m, rc.n) + "・OB " + rc.ob + "）"
+          : "") +
         "</p>" +
         '<div style="overflow-x:auto"><table class="swt prd" style="font-size:13px"><tr><th>ホール</th>' +
         r.holes.map((h) => "<th>" + h + "</th>").join("") +
@@ -1391,6 +1569,7 @@ function clubLogCard() {
     co.length +
     "球をためています。距離はどれも合計（キャリー＋転がり）。ミスの球は数えたうえで、真ん中と幅の計算からは外しています。番手ごとの表は、振りの大きさ（腰高・ハーフ・スリークォーター・フル・その他＝ラウンド練習やスイングを言っていない球）別の球数・ミス率・合計の真ん中です。</p>" +
     missSummary(pr) +
+    sceneSummary(pr) +
     '<p class="note legend"><span class="pf">●</span> 練習（フル）　<span class="ph">●</span> 練習（ハーフ）　<span class="pp">●</span> 練習（それ以外：腰高・スリークォーター・その他）　<span class="co">◆</span> コース（GPS）。縦の線は、真ん中の半分が入る幅（短いほど距離がそろっている）。</p>' +
     rows +
     '<p class="note">新しい練習の録音を Claude に送ると、ここに足して版を上げます。コースの実測は、ラウンドの記録から自動で入ります。</p></section>' +

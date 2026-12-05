@@ -81,6 +81,9 @@ function adviceClubs() {
           '<div style="font-size:15px;line-height:1.6">' +
           esc(a ? a[1] : "登録した番手です。") +
           "</div>" +
+          (clubFacts(c.name)
+            ? '<div class="note facts" style="color:var(--fg)">' + esc(clubFacts(c.name)) + "</div>"
+            : "") +
           (tips[c.name]
             ? '<div style="font-size:15px;line-height:1.6">このコース：' + esc(tips[c.name]) + "</div>"
             : "") +
