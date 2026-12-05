@@ -66,8 +66,8 @@ let R = {
   cur: 1, // 今のホール
   tee: "w", // 使うティー
   holes: {}, // ホールごとの記録
-  clubs: defClubs(), // 番手と計画の距離（dist：フル、half：ハーフ。half が無ければフルの9割）
-  swing: "f", // 番手の勧めに使うスイング（"f" フル／"h" ハーフ）。v36 から
+  clubs: defClubs(), // 番手と計画の距離（dist：スリークォーター、half：ハーフ、waist：腰高。無ければ目安か割合）
+  swing: "f", // 番手の勧めに使うスイング（"f" スリークォーター／"h" ハーフ／"w" 腰高）。v36 から（w は v43 から）
   gl: {}, // 覚えたゴルフ用語（{用語: 1}）。v37 から
   gps: false,
 };
@@ -117,17 +117,26 @@ function save() {
 }
 
 /* スイングの選び方（v36）。11/23 のレッスン：ラウンドはハーフスイングが基本、距離がほしいときは番手を1つ上げる */
-const SWING = { f: "フル", h: "ハーフ" };
-const HALF_RATE = 0.9; // ハーフの距離を入れていない番手は、フルの9割（5Y単位）を仮に使う
+/* v43：本人の依頼で「フル」を「スリークォーター」と呼ぶ（中身の記号は f のまま。11/29 のレッスン：手が耳の高さまで上がればフル）。腰高（w）を足した */
+const SWING = { f: "スリークォーター", h: "ハーフ", w: "腰高" };
+const HALF_RATE = 0.9; // ハーフの距離を入れていない番手は、スリークォーターの9割（5Y単位）を仮に使う
+const WAIST_RATE = 0.55; // 腰高の距離を入れていない番手は、スリークォーターの55%（5Y単位）を仮に使う（練習の記録：9I の腰高の真ん中57Y ÷ 105Y）
 
 /** その番手のハーフスイングの距離 */
 function halfOf(c) {
   return c.half > 0 ? c.half : Math.round((c.dist * HALF_RATE) / 5) * 5;
 }
 
+/** その番手の腰高スイングの距離（入れていなければ、練習で測った目安 DEF_WAIST、それもなければ55%） */
+function waistOf(c) {
+  if (c.waist > 0) return c.waist;
+  if (typeof DEF_WAIST !== "undefined" && DEF_WAIST[c.name]) return DEF_WAIST[c.name];
+  return Math.round((c.dist * WAIST_RATE) / 5) * 5;
+}
+
 /** 番手の勧めに使う距離（選んでいるスイングの距離） */
 function cd(c) {
-  return R.swing === "h" ? halfOf(c) : c.dist;
+  return R.swing === "h" ? halfOf(c) : R.swing === "w" ? waistOf(c) : c.dist;
 }
 
 /** 保存してある記録を読み込む */

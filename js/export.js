@@ -274,7 +274,7 @@ function cleanShot(s, withHole) {
   if (hit) o.hit = hit;
   if (s.r === "f4") o.t = cleanInt(s.t, 3, 4) || 4;
   if (s.r === "ob" && OB_KIND[s.k]) o.k = s.k; // OB・池・ロストの別（v30 から）
-  if (SWING[s.sw]) o.sw = s.sw; // フル／ハーフ（v36 から）
+  if (SWING[s.sw]) o.sw = s.sw; // スリークォーター（f）／ハーフ（h）（v36 から）・腰高（w）（v43 から）
   return o;
 }
 
@@ -398,10 +398,14 @@ function readBackup(txt) {
   rawClubs.forEach((c) => {
     const name = c && cleanStr(c.name, 6),
       dist = c && cleanInt(c.dist, 1, 350),
-      half = c && cleanInt(c.half, 1, 350);
+      half = c && cleanInt(c.half, 1, 350),
+      waist = c && cleanInt(c.waist, 1, 350);
     if (name && dist && !seen[name]) {
       seen[name] = 1;
-      o.clubs.push(half ? { name, dist, half } : { name, dist });
+      const one = { name, dist };
+      if (half) one.half = half;
+      if (waist) one.waist = waist;
+      o.clubs.push(one);
     }
   });
   // 読み取れない行が1つでもあったら、番手は入れ替えない（こわれた控えで、番手が減ってしまうのを防ぐ）

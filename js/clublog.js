@@ -973,8 +973,8 @@ function clubShots() {
       c: s.c,
       tot: s.dist,
       miss: false,
-      sw: s.sw === "h" ? "h" : "f",
-      full: s.sw !== "h",
+      sw: s.sw === "h" || s.sw === "w" ? s.sw : "f",
+      full: s.sw !== "h" && s.sw !== "w",
       known: false,
     });
   });

@@ -126,19 +126,19 @@ function proposalCard() {
 function distCard() {
   return (
     '<section class="card"><div class="h">番手の距離（Y）</div>' +
-    '<div class="row3 note"><div></div><div>フル</div><div>ハーフ</div></div>' +
+    '<div class="row3 note" style="grid-template-columns:40px repeat(3,minmax(0,1fr))"><div></div><div style="white-space:nowrap;font-size:11px">スリークォーター</div><div>ハーフ</div><div>腰高</div></div>' +
     R.clubs
       .map(
         (c, i) =>
-          '<div class="row3"><div style="align-self:center;font-weight:700">' +
+          '<div class="row3" style="grid-template-columns:40px repeat(3,minmax(0,1fr))"><div style="align-self:center;font-weight:700">' +
           esc(c.name) +
-          '</div><input class="input" data-dist="' +
+          '</div><input class="input" style="padding:0 4px 0 6px;font-size:16px" data-dist="' +
           i +
           '" type="number" inputmode="numeric" min="1" max="350" value="' +
           c.dist +
           '" aria-label="' +
           esc(c.name) +
-          'のフルスイングの距離"><input class="input" data-half="' +
+          'のスリークォーターの距離"><input class="input" style="padding:0 4px 0 6px;font-size:16px" data-half="' +
           i +
           '" type="number" inputmode="numeric" min="1" max="350" value="' +
           (c.half > 0 ? c.half : "") +
@@ -146,10 +146,18 @@ function distCard() {
           halfOf(c) +
           '（仮）" aria-label="' +
           esc(c.name) +
-          'のハーフスイングの距離"></div>',
+          'のハーフスイングの距離"><input class="input" style="padding:0 4px 0 6px;font-size:16px" data-waist="' +
+          i +
+          '" type="number" inputmode="numeric" min="1" max="350" value="' +
+          (c.waist > 0 ? c.waist : "") +
+          '" placeholder="' +
+          waistOf(c) +
+          '（仮）" aria-label="' +
+          esc(c.name) +
+          'の腰高スイングの距離"></div>',
       )
       .join("") +
-    '<p class="note">ハーフが空欄の番手は、フルの9割（5Y単位。薄い字の数字）を仮に使います。練習でハーフの距離を測ったら入れてください。ホール画面の「フル／ハーフ」で、番手の勧めに使う距離を切り替えます。</p>' +
+    '<p class="note">ハーフが空欄の番手は、スリークォーターの9割（5Y単位。薄い字の数字）を仮に使います。腰高が空欄の番手は、練習で測った目安（9I 55Y・AW 50Y）か、スリークォーターの55%を仮に使います。練習で測ったら入れてください。ホール画面の「スリークォーター／ハーフ／腰高」で、番手の勧めに使う距離を切り替えます。</p>' +
     "</section>"
   );
 }

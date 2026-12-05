@@ -726,7 +726,28 @@ document.addEventListener("change", (e) => {
     render();
     return;
   }
-  // ハーフスイングの距離の入力欄（空にすると、フルの9割に戻す）
+  // 腰高スイングの距離の入力欄（空にすると、目安か55%に戻す）
+  const wi = t.dataset && t.dataset.waist;
+  if (wi != null) {
+    const c = R.clubs[wi];
+    if (t.value === "") {
+      delete c.waist;
+      save();
+      render();
+      say(c.name + "の腰高を、目安（" + waistOf(c) + "Y）に戻しました。", 2500);
+      return;
+    }
+    const v = Number(t.value);
+    if (!(v > 0 && v <= 350)) {
+      say("1から350までの数字を入力してください。", 3000);
+      return;
+    }
+    c.waist = Math.round(v);
+    save();
+    say(c.name + "の腰高を" + c.waist + "Yにしました。", 2500);
+    return;
+  }
+  // ハーフスイングの距離の入力欄（空にすると、スリークォーターの9割に戻す）
   const hi = t.dataset && t.dataset.half;
   if (hi != null) {
     const c = R.clubs[hi];
@@ -734,7 +755,7 @@ document.addEventListener("change", (e) => {
       delete c.half;
       save();
       render();
-      say(c.name + "のハーフを、フルの9割（" + halfOf(c) + "Y）に戻しました。", 2500);
+      say(c.name + "のハーフを、スリークォーターの9割（" + halfOf(c) + "Y）に戻しました。", 2500);
       return;
     }
     const v = Number(t.value);
