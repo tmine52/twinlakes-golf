@@ -170,7 +170,15 @@ function backupCard() {
     "履歴・番手の距離・追加したコース・途中の記録を、1つの文にまとめます。" +
     "記録はこのスマホの中だけにあるので、機種変更の前や、ラウンドのあとに控えを取っておくと安心です。最後の控え：" +
     (R.bkAt ? esc(R.bkAt) : "まだ取っていません") +
-    '</p><div class="two"><button class="act" data-bk="copy">控えをコピー</button><button class="ghost" data-bk="file">ファイルで保存</button></div>' +
+    "。長く保存する許可：" +
+    (U.persist === true
+      ? "あり（ブラウザが記録を消しにくくなっています）"
+      : U.persist === false
+        ? "なし（空き容量が少ないと、ブラウザが消すことがあります。ホーム画面に追加して使うと許可されやすくなります）"
+        : "確認中") +
+    "</p>" +
+    bkWarn() +
+    '<div class="two"><button class="act" data-bk="copy">控えをコピー</button><button class="ghost" data-bk="file">ファイルで保存</button></div>' +
     (U.bkShow
       ? '<textarea id="bkout" readonly rows="4" aria-label="控えの文" style="' +
         box +
@@ -201,7 +209,7 @@ function backupCard() {
 function resetCard() {
   return (
     '<section class="card"><button class="link" data-act="reset">' +
-    (U.arm ? "もう一度押すと全ホールの記録を消します" : "ラウンド記録をすべて消す") +
+    (U.arm ? "もう一度押すと全ホールの記録を消します（履歴には残します）" : "ラウンド記録をすべて消す") +
     "</button></section>"
   );
 }

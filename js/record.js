@@ -176,6 +176,29 @@ function delShot(i) {
   say("消しました（今 " + strokes(h) + "打）。", 3000);
 }
 
+/** 今のラウンドで、スリークォーター（大振り）で打った回数（番手なしの1打と前進4打は数えない） */
+function bigSwings() {
+  let n = 0;
+  Object.keys(R.holes).forEach((k) =>
+    (R.holes[k].shots || []).forEach((s) => {
+      if (s.sw === "f" && s.r !== "add" && s.r !== "f4") n++;
+    }),
+  );
+  return n;
+}
+
+/** 選んでいる打の振りの大きさを直す（v44） */
+function editSwing(sw) {
+  const h = H(R.cur),
+    i = slotOf(h),
+    s = h.shots[i];
+  if (!s || !SWING[sw]) return;
+  s.sw = sw;
+  save();
+  render();
+  say(strokeNo(h, i) + "打目の振りを" + SWING[sw] + "にしました。", 2500);
+}
+
 /** i打目（0から数える）の番手を直す */
 function editClub(i, name) {
   const h = H(R.cur),
@@ -272,6 +295,10 @@ function f4Go() {
 
 /** n番へ移る */
 function moveTo(n) {
+  if (n !== R.cur) {
+    saveRound(true); // v44：ホールを移るたびに、履歴へ自動で保存する（保存の押し忘れで消えないように）
+    R.swing = "h";
+  } // v44：ホールを移ったら、振りはハーフに戻す（コーチ：ラウンドはハーフが基本）
   R.cur = n;
   U.edit = null;
   U.pic = "map";
@@ -359,12 +386,15 @@ function roundDate() {
   return (x && x.date) || R.rdate || ymd();
 }
 
-/** 今のラウンドを履歴に保存する（同じラウンドなら上書き） */
-function saveRound() {
+/**
+ * 今のラウンドを履歴に保存する（同じラウンドなら上書き）。
+ * quiet：自動保存（v44）。知らせも画面の作り直しもしない。記録が無ければ何もしない
+ */
+function saveRound(quiet) {
   const m = roundSummary();
   if (!m.n) {
-    say("記録があるホールがありません。", 3000);
-    return;
+    if (!quiet) say("記録があるホールがありません。", 3000);
+    return false;
   }
   const date = roundDate();
   R.hist = R.hist || [];
@@ -386,12 +416,15 @@ function saveRound() {
   if (i >= 0) R.hist[i] = e;
   else R.hist.unshift(e);
   save();
+  if (quiet) return true;
   render();
   say("履歴に保存しました。", 2500);
+  return true;
 }
 
 /** 新しいラウンドを始める（今のコースの記録を空にする。履歴は消さない） */
 function newRound() {
+  R.swing = "h"; // v44：新しいラウンドはハーフから
   R.holes = {};
   R.cur = 1;
   R.rid = null;

@@ -973,7 +973,8 @@ function clubShots() {
       c: s.c,
       tot: s.dist,
       miss: false,
-      sw: s.sw === "h" || s.sw === "w" ? s.sw : "f",
+      // v44：アプリの「スリークォーター」（記号 f）は、練習の表では「スリークォーター」（q）の行に入れる（前は「フル」の行に入っていた）
+      sw: s.sw === "h" || s.sw === "w" ? s.sw : "q",
       full: s.sw !== "h" && s.sw !== "w",
       known: false,
     });

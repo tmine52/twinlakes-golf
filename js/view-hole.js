@@ -110,9 +110,14 @@ function suggestCard(n, h) {
   );
 }
 
-/** 番手の勧めに使うスイングの切り替え（スリークォーター／ハーフ／腰高）。ティーとグリーンの上では出さない */
+/**
+ * 番手の勧めに使うスイングの切り替え（スリークォーター／ハーフ／腰高）。グリーンの上では出さない。
+ * v44：ティーでも出す（前は隠れたまま前のホールの選択が効いていた）。ホールを移るとハーフに戻る（record.js の moveTo）。
+ * 今日の大振り（スリークォーターで打った回数）も出す（コーチ：大きく振るのは1日3〜4回）
+ */
 function swingRow(n, h) {
-  if (h.green || atTee(n)) return "";
+  if (h.green) return "";
+  const big = bigSwings();
   return (
     choiceRow(SWING, "swing", R.swing, 34, "0 0 4px") +
     '<div class="note" style="margin:0 0 6px">' +
@@ -121,7 +126,13 @@ function swingRow(n, h) {
       : R.swing === "w"
         ? "腰高スイングの距離で勧めています。グリーンまわりや、傾斜・林からの短い距離に。"
         : "スリークォーターの距離で勧めています。コーチ：ラウンドはハーフが基本、大きく振るのは1日3〜4回。") +
-    "</div>"
+    '<div id="bigsw" style="margin-top:2px;font-weight:700' +
+    (big >= 4 ? ";color:var(--danger)" : "") +
+    '">今日の大振り（スリークォーター）：' +
+    big +
+    "回" +
+    (big >= 4 ? "。もう目安の4回です。ここからはハーフで。" : "（目安は1日3〜4回まで）") +
+    "</div>ホールを移ると、ハーフに戻ります。</div>"
   );
 }
 
@@ -199,6 +210,10 @@ function shotCard(n, h) {
     '<div class="clubs">' +
     clubs +
     "</div>" +
+    (s && s.r !== "add" && s.r !== "f4"
+      ? '<div class="h" style="font-size:14px">この打の振り（押すと直せます）</div>' +
+        choiceRow(SWING, "shotsw", s.sw || null, 34, "0 0 8px")
+      : "") +
     arriveBtn +
     (s && s.r !== "add" && s.r !== "f4" ? resultBox(n, h, i) : !s ? f4Box(n) : "") +
     (s

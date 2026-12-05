@@ -8,7 +8,7 @@
 function subTabs(items, attr, cur) {
   return (
     '<div style="display:grid;grid-template-columns:repeat(' +
-    items.length +
+    (items.length > 5 ? 3 : items.length) + // v44：6つ以上は3列×2段（スマホの幅に収める）
     ',minmax(0,1fr));gap:6px">' +
     items
       .map(
@@ -143,6 +143,7 @@ function coachView() {
         ["club", "番手別"],
         ["base", "基本"],
         ["lesson", "レッスン"],
+        ["lect", "講座"],
         ["flow", "使い方"],
         ["word", "用語"],
       ],
@@ -162,7 +163,9 @@ function coachView() {
           ? glossaryView()
           : sec === "lesson"
             ? coachLessons()
-            : coachFlow());
+            : sec === "lect"
+              ? coachLectures()
+              : coachFlow());
   if (sec === "word") glFilter();
 }
 

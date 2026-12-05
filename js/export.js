@@ -26,7 +26,7 @@ function roundText(o) {
   o.rows.forEach((r) =>
     L.push([r.n, r.p, r.s, r.sh == null ? "" : r.sh, r.pt == null ? "" : r.pt, r.bk, r.ms, r.ob].join(",")),
   );
-  L.push("", "[ショット]", "ホール,番手,結果,残り,球の場所,方向,当たり,実測Y");
+  L.push("", "[ショット]", "ホール,番手,結果,残り,球の場所,方向,当たり,実測Y,振り");
   o.shots.forEach((s) =>
     L.push(
       [
@@ -38,6 +38,7 @@ function roundText(o) {
         DIR[s.dir] || "",
         HIT[s.hit] || "",
         s.dist || "",
+        SWING[s.sw] || "", // v44：振りの大きさ（列は末尾に足した。前の版の記録は空）
       ].join(","),
     ),
   );
@@ -106,7 +107,7 @@ function resultText() {
 /** 全ショット（今回＋履歴）を、表計算に貼れる形（CSV）にする */
 function shotCsv() {
   const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
-  return ["日付,ホール,番手,結果,残り,球の場所,方向,当たり,実測Y"]
+  return ["日付,ホール,番手,結果,残り,球の場所,方向,当たり,実測Y,振り"]
     .concat(
       allShots().map((s) =>
         [
@@ -119,6 +120,7 @@ function shotCsv() {
           DIR[s.dir] || "",
           HIT[s.hit] || "",
           s.dist || "",
+          SWING[s.sw] || "",
         ]
           .map(q)
           .join(","),
@@ -196,6 +198,7 @@ async function copyBackup() {
   try {
     await navigator.clipboard.writeText(backupText());
     R.bkAt = ymd();
+    R.bkTs = Date.now();
     save();
     render();
     say("控えをコピーしました。メモやメールに貼り付けて保存してください。", 5000);
@@ -204,6 +207,24 @@ async function copyBackup() {
     render();
     say("下の枠を長押ししてコピーしてください。", 4000);
   }
+}
+
+/** 前に控えを取ってから、履歴に保存・更新したラウンドの数（v44） */
+function bkPending() {
+  return (R.hist || []).filter((x) => (x.at || 1) > (R.bkTs || 0)).length;
+}
+
+/** 控えを促す表示（控えのあとに新しいラウンドがあるときだけ） */
+function bkWarn() {
+  const n = bkPending();
+  if (!n) return "";
+  return (
+    '<p class="note" id="bkwarn" style="color:var(--danger);font-weight:700">' +
+    (R.bkTs
+      ? "前に控えを取ってから、新しい（または更新した）ラウンドが" + n + "回あります。"
+      : "まだ控えを取っていません。") +
+    "記録はこのスマホの中だけにあります。「番手の距離」→「記録の控え」で書き出してください。</p>"
+  );
 }
 
 /** 控えをファイルにして、共有（使えなければダウンロード）で保存する */
@@ -226,6 +247,7 @@ async function saveBackupFile() {
     return;
   }
   R.bkAt = ymd();
+  R.bkTs = Date.now();
   save();
   render();
   say("控えを書き出しました。", 3000);

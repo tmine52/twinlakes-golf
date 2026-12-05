@@ -167,12 +167,15 @@ function lieTip(n, h) {
 
 /**
  * 実測（GPS）から、番手の距離の見直し案を作る。
- * 対象は「FWから打って、結果が普通」の打だけ（ラフやミスの距離で計画を短くしすぎないため）。
+ * 対象は「FWから、スリークォーターで打って、結果が普通」の打だけ（ラフやミス、小さい振りの距離で計画を短くしすぎないため）。
  * 3回以上の実測があり、中央値を5Y単位に丸めた値が今の設定と10Y以上ちがう番手だけを出す。
  * 戻り値: [{ name: 番手, n: 回数, med: 中央値, min, max, from: 今の設定, to: 見直し案 }]
  */
 function distProposals() {
-  const L = allShots().filter((s) => s.dist && s.r === "ok" && (s.lie || "fw") === "fw");
+  // v44：ハーフ・腰高の打は除く（設定の距離はスリークォーターなので。sw の無い前の版の打は、当時の勧めどおりスリークォーター扱い）
+  const L = allShots().filter(
+    (s) => s.dist && s.r === "ok" && (s.lie || "fw") === "fw" && (s.sw || "f") === "f",
+  );
   return R.clubs
     .map((c) => {
       const v = L.filter((s) => s.c === c.name)

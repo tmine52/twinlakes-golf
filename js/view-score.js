@@ -143,11 +143,17 @@ function distStats() {
   const props = distProposals().length;
   return (
     '<div class="h">番手別の実測飛距離（GPS）</div><table style="font-size:14px"><thead><tr><th>番手</th><th>回数</th><th>中央</th><th>平均</th><th>最長</th><th>最短</th></tr></thead><tbody>' +
+    // v44：振りの大きさごとに分ける（前の版の sw の無い打はスリークォーター扱い）
     clubNames(L)
-      .map((c) => {
-        const v = L.filter((s) => s.c === c).map((s) => s.dist);
+      .flatMap((c) =>
+        Object.keys(SWING)
+          .filter((w) => L.some((s) => s.c === c && (s.sw || "f") === w))
+          .map((w) => [c, w]),
+      )
+      .map(([c, w]) => {
+        const v = L.filter((s) => s.c === c && (s.sw || "f") === w).map((s) => s.dist);
         return tableRow([
-          "<b>" + esc(c) + "</b>",
+          "<b>" + esc(c) + '</b><br><small style="white-space:nowrap">' + SWING[w] + "</small>",
           v.length,
           Math.round(median(v)) + "Y",
           Math.round(v.reduce((a, b) => a + b, 0) / v.length) + "Y",
@@ -158,7 +164,7 @@ function distStats() {
       .join("") +
     "</tbody></table>" +
     note(
-      "転がりを含む、止まった場所までの直線距離です。" +
+      "転がりを含む、止まった場所までの直線距離です。振りの大きさ（スリークォーター・ハーフ・腰高）ごとに分けています。" +
         "中央は、小さい順に並べた真ん中の値（1回の大きなミスに引っぱられにくい）。" +
         "GPSの誤差で10Y前後ずれることがあります。",
     ) +
@@ -242,13 +248,17 @@ function histBox() {
       : '<p class="note">保存すると次回以降も残り、平均スコアやパット数を見られます。</p>') +
     (m.n
       ? '<button class="ghost" data-hnew="1">' +
-        (U.hnew
-          ? saved
-            ? "もう一度押すと今の記録を消して始めます"
-            : "未保存です。もう一度押すと今の記録を消します"
-          : "新しいラウンドを始める") +
+        (U.hnew ? "もう一度押すと、今の記録を履歴に保存してから新しく始めます" : "新しいラウンドを始める") +
         "</button>"
       : "") +
+    (R.hdelLast && R.hdelLast.e
+      ? '<button class="ghost" data-hundo="1" style="width:100%">消した履歴（' +
+        esc(R.hdelLast.e.date) +
+        "・" +
+        esc(histCourse(R.hdelLast.e)) +
+        "）を元に戻す</button>"
+      : "") +
+    bkWarn() +
     '<p class="note" id="usage">この端末に保存している量：約' +
     Math.max(1, Math.round(storeBytes() / 1024)) +
     "KB（前の版から引き継いだ分の写しを含む。上限の目安は約5,000KB）。控え：" +

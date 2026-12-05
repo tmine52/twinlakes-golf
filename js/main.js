@@ -135,10 +135,11 @@ const ACT = {
       return;
     }
     U.arm = false;
+    const kept = saveRound(true); // v44：履歴に残してから消す（要らなければ履歴の × で消す）
     newRound();
     save();
     render();
-    say("記録を消しました。", 2500);
+    say(kept ? "記録を消しました（履歴には残しています）。" : "記録を消しました。", 3000);
   },
 };
 
@@ -409,6 +410,7 @@ const ON_CLICK = {
       return;
     }
     U.hnew = false;
+    saveRound(true); // v44：今の記録は履歴に残してから始める
     newRound();
     save();
     U.view = "hole";
@@ -423,10 +425,22 @@ const ON_CLICK = {
       return;
     }
     U.hdel = null;
+    const i = (R.hist || []).findIndex((x) => x.id === a.hdel);
+    if (i >= 0) R.hdelLast = { e: R.hist[i], i }; // v44：直前に消した1件は「元に戻す」で戻せる
     R.hist = (R.hist || []).filter((x) => x.id !== a.hdel);
     if (R.rid === a.hdel) R.rid = null;
     save();
     render();
+  },
+  hundo() {
+    const d = R.hdelLast;
+    if (!d || !d.e) return;
+    R.hist = R.hist || [];
+    if (!R.hist.some((x) => x.id === d.e.id)) R.hist.splice(Math.min(d.i, R.hist.length), 0, d.e);
+    delete R.hdelLast;
+    save();
+    render();
+    say(d.e.date + "の履歴を元に戻しました。", 3000);
   },
   hslim() {
     if (!U.hslim) {
@@ -484,7 +498,10 @@ const ON_CLICK = {
     R.swing = a.swing;
     save();
     render();
-    say("番手の勧めを、" + SWING[a.swing] + "スイングの距離にしました。", 2500);
+    say("番手の勧めを、" + SWING[a.swing] + "の距離にしました。", 2500);
+  },
+  shotsw(a) {
+    editSwing(a.shotsw);
   },
   prop(a) {
     const p = distProposals().find((x) => x.name === a.prop),
@@ -847,5 +864,15 @@ async function retireOldEntrances() {
   } catch (e) {}
 }
 retireOldEntrances();
+
+/* v44：ブラウザに「この記録を長く保存してほしい」と頼む（空き容量が少ないときに消されにくくする）。結果は「記録の控え」の欄に出す */
+(async () => {
+  try {
+    if (!READ_ONLY && navigator.storage && navigator.storage.persist) {
+      U.persist = (await navigator.storage.persisted()) || (await navigator.storage.persist());
+      if (U.view === "clubs") render();
+    }
+  } catch (e) {}
+})();
 
 window.APP_READY = true; // 起動が終わった印（自動テストが待つのに使う）
