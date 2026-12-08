@@ -144,6 +144,7 @@ function adviceClubs() {
         return (
           '<section class="card">' +
           clubHead(c.name, c.dist + "Y" + (ng(c, light) ? "" : "・浅いラフ" + eff(c, light) + "Y")) +
+          swingDists(c) +
           '<div style="font-size:15px;line-height:1.6">' +
           esc(a ? a[1] : "登録した番手です。") +
           "</div>" +
@@ -239,6 +240,30 @@ function coachView() {
 }
 
 /** コーチ：番手別の教え */
+/**
+ * v52：番手の、振りの大きさごとの距離（番手の距離の画面の設定）。本人の依頼「番手別に腰高・ハーフ・スリークォーターの飛距離を載せてほしい」。
+ * 入れていない値は目安（スリークォーターの割合など）なので「（仮）」を付ける
+ */
+function swingDists(c) {
+  const wk = !(c.waist > 0) && !(typeof DEF_WAIST !== "undefined" && DEF_WAIST[c.name]),
+    hk = !(c.half > 0),
+    item = (nm, y, kari) =>
+      '<span style="white-space:nowrap;margin-right:12px">' +
+      nm +
+      " <b>" +
+      y +
+      "Y</b>" +
+      (kari ? "（仮）" : "") +
+      "</span>";
+  return (
+    '<div class="swd" style="font-size:15px;margin:2px 0 6px">' +
+    item("腰高", waistOf(c), wk) +
+    item("ハーフ", halfOf(c), hk) +
+    item("スリークォーター", c.dist, false) +
+    "</div>"
+  );
+}
+
 function coachClubs() {
   return R.clubs
     .map((c) => {
@@ -247,6 +272,7 @@ function coachClubs() {
       return (
         '<section class="card">' +
         clubHead(c.name, c.dist + "Y") +
+        swingDists(c) +
         '<ul style="margin:0;padding-left:20px;line-height:1.6">' +
         t.map((x) => "<li>" + esc(x) + "</li>").join("") +
         "</ul></section>"
