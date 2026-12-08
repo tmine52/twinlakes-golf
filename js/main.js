@@ -167,6 +167,29 @@ const ON_CLICK = {
     render();
     window.scrollTo(0, 0);
   },
+  /* v55：プロのアドバイス。ホール画面の「ラウンド前チェック」から開く */
+  gopro() {
+    U.view = "coach";
+    U.coach = "pro";
+    disarm();
+    render();
+    window.scrollTo(0, 0);
+  },
+  /* v55：今日「動画を見た」（もう一度押すと取り消し） */
+  pseen(a) {
+    const c = proDay(ymd(), a.pseen);
+    c.seen = c.seen ? 0 : 1;
+    save();
+    render();
+  },
+  /* v55：今日のチェック（id:番号:値。同じ値をもう一度押すと取り消し） */
+  pchk(a) {
+    const [id, i, v] = a.pchk.split(":"),
+      c = proDay(ymd(), id);
+    c.v[+i] = c.v[+i] === +v ? null : +v;
+    save();
+    render();
+  },
   adv(a) {
     U.adv = a.adv;
     render();

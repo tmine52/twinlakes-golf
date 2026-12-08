@@ -8,7 +8,7 @@
 function subTabs(items, attr, cur) {
   return (
     '<div style="display:grid;grid-template-columns:repeat(' +
-    (items.length > 5 ? 3 : items.length) + // v44：6つ以上は3列×2段（スマホの幅に収める）
+    (items.length > 6 ? 4 : items.length > 5 ? 3 : items.length) + // v44：6つは3列×2段、v55：7つ以上は4列（スマホの幅に収める）
     ',minmax(0,1fr));gap:6px">' +
     items
       .map(
@@ -217,6 +217,7 @@ function coachView() {
         ["base", "基本"],
         ["lesson", "レッスン"],
         ["lect", "講座"],
+        ["pro", "プロ動画"],
         ["flow", "使い方"],
         ["word", "用語"],
       ],
@@ -238,7 +239,9 @@ function coachView() {
             ? coachLessons()
             : sec === "lect"
               ? coachLectures()
-              : coachFlow());
+              : sec === "pro"
+                ? coachPro()
+                : coachFlow());
   if (sec === "word") glFilter();
 }
 

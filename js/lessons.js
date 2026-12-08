@@ -830,3 +830,176 @@ function coachLectures() {
     ).join("")
   );
 }
+
+/*
+ * v55：プロのアドバイス（YouTube の動画）。本人の依頼（12/9）「スイングの超基本となる神回。いつでもリンクが飛べるようにアプリに入れて。
+ * 練習前・ラウンド前に見て、日々できているかをチェックポイントで入れたい」。
+ * まとめ（points）は本人が送ってくれた要約（動画の時刻つき）。check は毎日の「できた／半分／まだ」を付ける項目。
+ */
+const PRO_TIPS = [
+  {
+    id: "follow-1",
+    title: "フォロースルーで手が伸びない人へ（スイングの超基本・神回）",
+    by: "モンゴルフ（元プロゴルファー。本人の話）",
+    url: "https://youtu.be/x8RwPqLBURc",
+    added: "2026-12-09",
+    lead: "フォロースルーで手が伸びないのは、フォローそのものではなく、インパクト前後の力感と体の使い方が原因。アマチュアはインパクトに集中しすぎて腕や手に力が入り、円が大きくなって腕が伸び切らない。プロはインパクト前後をコンパクトにまとめるので、遠心力で自然と手が伸びる。",
+    points: [
+      [
+        "インパクトに集中しない（最重要）",
+        "インパクトに100%の力を注がず、6割くらいの力で「さらっと」通過させる。ほうきでゴミを掃くような「スパン」という軽い感じ。",
+        "4:03-4:45, 7:42-7:56",
+      ],
+      [
+        "右手の力を徹底的に抜く",
+        "右手の力は、ふつうを100とすると10〜20まで落とす。右手に力が入ると右手主体になり、円が大きくなってフォローで腕が縮こまる。左手はしっかり握ってもよい。",
+        "2:07-2:16, 2:26-2:53, 8:47-9:02",
+      ],
+      [
+        "右脇を締める",
+        "右脇が開くと右側に力が入り、スイングの円が大きくなる。右脇をキュッと締めると円がコンパクトになり、結果としてフォローが大きくなる。",
+        "3:07-3:39",
+      ],
+      [
+        "左手主体で振る",
+        "右手を主役にせず、左手主導で振ると、インパクトのあとに腕が伸びやすくなる。",
+        "2:34-2:43",
+      ],
+      [
+        "力感をコントロールする",
+        "毎回100%の力で振ると、体への負担も握力の消耗も大きい。ふだんのショットは、いかに力を抜いてさらっとインパクトを通過させるか。それが見た目にもきれいなフォローを作る。",
+        "8:34-8:45",
+      ],
+    ],
+    check: [
+      "インパクトは6割の力で、さらっと通過できた",
+      "右手の力を10〜20まで抜けた",
+      "右脇を締めて振れた",
+      "左手主体で振れた",
+      "フォロースルーで手が伸び、体が正面を向いた",
+    ],
+    coach:
+      "12/6 今村コーチの「グリップを緩めて、ヘッドの重さを感じる」「手首で返さず、体と一緒に回す」と同じ方向の話。左手は「しっかり握ってもよい」とあるが、強く握りすぎてヘッドの重さが分からなくなるなら、コーチの教えを優先する。",
+  },
+];
+const PRO_MARK = ["まだ", "半分", "できた"]; // 0・1・2
+
+/** その日の「プロのアドバイス」のチェック（R.pc[日付][動画のid] = { seen: 見た, v: [0〜2 の並び] }） */
+function proDay(d, id) {
+  if (!R.pc || typeof R.pc !== "object" || Array.isArray(R.pc)) R.pc = {};
+  const day = R.pc[d] || (R.pc[d] = {});
+  return day[id] || (day[id] = { seen: 0, v: [] });
+}
+
+/** 「コーチ → プロ動画」の画面：動画へのリンク、ポイント、今日のチェック、これまでのチェック */
+function coachPro() {
+  const today = ymd();
+  return PRO_TIPS.map((p) => {
+    const c = proDay(today, p.id),
+      days = Object.keys(R.pc || {})
+        .filter(
+          (d) => R.pc[d][p.id] && (R.pc[d][p.id].seen || (R.pc[d][p.id].v || []).some((x) => x != null)),
+        )
+        .sort()
+        .reverse()
+        .slice(0, 14);
+    return (
+      '<section class="card"><div class="h">' +
+      esc(p.title) +
+      '</div><p class="note">' +
+      esc(p.by) +
+      "（" +
+      esc(p.added.slice(5).replace("-", "/")) +
+      " に追加）</p>" +
+      '<a class="act" style="display:block;text-align:center;padding:12px;text-decoration:none" target="_blank" rel="noopener" href="' +
+      esc(p.url) +
+      '">YouTube で動画を見る</a>' +
+      '<p style="margin:4px 0;line-height:1.6">' +
+      esc(p.lead) +
+      "</p>" +
+      p.points
+        .map(
+          (x, i) =>
+            '<div class="t" style="font-weight:700;margin-top:6px">' +
+            (i + 1) +
+            ". " +
+            esc(x[0]) +
+            '</div><p style="margin:2px 0;line-height:1.6">' +
+            esc(x[1]) +
+            '</p><p class="note">動画の ' +
+            esc(x[2]) +
+            "</p>",
+        )
+        .join("") +
+      '<p class="note">' +
+      esc(p.coach) +
+      "</p></section>" +
+      '<section class="card" id="procheck"><div class="h">今日のチェック（' +
+      esc(today.slice(5).replace("-", "/")) +
+      "）</div>" +
+      '<p class="note">練習やラウンドの前に動画を見て、終わったら1つずつ付けます。</p>' +
+      '<button class="' +
+      (c.seen ? "act" : "ghost") +
+      '" data-pseen="' +
+      esc(p.id) +
+      '" aria-pressed="' +
+      !!c.seen +
+      '">' +
+      (c.seen ? "今日は動画を見た ✓" : "動画を見た") +
+      "</button>" +
+      p.check
+        .map(
+          (q, i) =>
+            '<div style="margin-top:8px">' +
+            esc(q) +
+            '</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:4px">' +
+            [2, 1, 0]
+              .map(
+                (v) =>
+                  '<button style="min-height:40px" class="' +
+                  (c.v[i] === v ? "act" : "ghost") +
+                  '" data-pchk="' +
+                  esc(p.id) +
+                  ":" +
+                  i +
+                  ":" +
+                  v +
+                  '" aria-pressed="' +
+                  (c.v[i] === v) +
+                  '">' +
+                  PRO_MARK[v] +
+                  "</button>",
+              )
+              .join("") +
+            "</div>",
+        )
+        .join("") +
+      "</section>" +
+      '<section class="card"><div class="h">これまでのチェック</div>' +
+      (days.length
+        ? '<div style="overflow-x:auto"><table class="swt" style="font-size:13px"><tr><th>日</th><th>見た</th>' +
+          p.check.map((q, i) => "<th>" + (i + 1) + "</th>").join("") +
+          "</tr>" +
+          days
+            .map((d) => {
+              const x = R.pc[d][p.id];
+              return (
+                "<tr><td>" +
+                esc(d.slice(5).replace("-", "/")) +
+                "</td><td>" +
+                (x.seen ? "✓" : "") +
+                "</td>" +
+                p.check
+                  .map((q, i) => "<td>" + (x.v[i] == null ? "" : ["×", "△", "○"][x.v[i]]) + "</td>")
+                  .join("") +
+                "</tr>"
+              );
+            })
+            .join("") +
+          "</table></div>" +
+          '<p class="note">○ できた　△ 半分　× まだ。番号は上のチェックの順（1 インパクト6割・2 右手の力・3 右脇・4 左手主体・5 フォロー）。この端末の中だけに残ります。</p>'
+        : '<p class="note">まだ付けていません。</p>') +
+      "</section>"
+    );
+  }).join("");
+}

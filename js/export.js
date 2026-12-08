@@ -189,6 +189,7 @@ function backupText() {
       holes: R.holes,
       rid: R.rid || null,
       rdate: R.rdate || null,
+      pc: R.pc || {}, // v55：プロのアドバイスの毎日のチェック
     },
   });
 }
@@ -458,6 +459,26 @@ function readBackup(txt) {
         const r = cleanRound(d.rounds[k]);
         if (r && Object.keys(r.holes).length) o.rounds[k] = r;
       });
+  // v55：プロのアドバイスの毎日のチェック（日付・動画のid・値の形を確かめて、知っている形だけ取り出す）
+  o.pc = {};
+  if (d.pc && typeof d.pc === "object" && !Array.isArray(d.pc))
+    Object.keys(d.pc)
+      .filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k))
+      .slice(0, 2000)
+      .forEach((k) => {
+        const day = d.pc[k];
+        if (!day || typeof day !== "object") return;
+        Object.keys(day)
+          .filter((id) => /^[a-z0-9-]{1,30}$/.test(id))
+          .forEach((id) => {
+            const x = day[id];
+            if (!x || typeof x !== "object") return;
+            const v = (Array.isArray(x.v) ? x.v : [])
+              .slice(0, 20)
+              .map((n) => (n === 0 || n === 1 || n === 2 ? n : null));
+            (o.pc[k] || (o.pc[k] = {}))[id] = { seen: x.seen ? 1 : 0, v };
+          });
+      });
   o.cur = cleanRound(d);
   o.course = typeof d.course === "string" && isId(d.course) ? d.course : null;
   return o;
@@ -490,6 +511,11 @@ function applyBackup(o) {
   const known = (id) => COURSES.some((c) => c.id === id) || !!(R.courses && R.courses[id]);
   if (o.clubs.length && !o.clubsBad) R.clubs = o.clubs;
   R.courses = Object.assign(R.courses || {}, o.courses);
+  // v55：プロのアドバイスのチェックは、日ごとに足す（同じ日・同じ動画は控えのほうで上書き）
+  if (o.pc && Object.keys(o.pc).length) {
+    if (!R.pc || typeof R.pc !== "object" || Array.isArray(R.pc)) R.pc = {};
+    Object.keys(o.pc).forEach((k) => (R.pc[k] = Object.assign(R.pc[k] || {}, o.pc[k])));
+  }
   R.fix = R.fix || {};
   Object.keys(o.fix).forEach((k) => {
     R.fix[k] = Object.assign(R.fix[k] || {}, o.fix[k]);

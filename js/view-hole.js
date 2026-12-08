@@ -13,6 +13,16 @@ function holeView() {
     h = H(n);
   app.innerHTML =
     holeNav(n) +
+    // v55：ラウンドの始め（1番で、まだ1打もない）に、プロの動画のポイントを見直すボタン
+    (n === 1 && !roundSummary().n && typeof PRO_TIPS !== "undefined"
+      ? '<section class="card"><div class="h">ラウンド前チェック</div>' +
+        note(
+          "「" +
+            esc(PRO_TIPS[0].check.slice(0, 3).join("」「")) +
+            "」…。打つ前にプロの動画のポイントを見直します。",
+        ) +
+        '<button class="ghost" data-gopro="1">プロ動画のポイントを見る</button></section>'
+      : "") +
     nowCard(n, d, h) +
     gpsCard() +
     suggestCard(n, h) +
