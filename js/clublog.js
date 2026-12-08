@@ -1155,6 +1155,20 @@ function shotMiss(v) {
  * 練習ラウンド（シミュレーター）の成績表。1回分 = { d: 日付, place: 場所, holes: ホール番号, par: パー, score: 打数, note: 補足 }
  *   本人が撮った画面の写真から Claude が書き写す（フェアウェイキープ率・グリーンキープ率・パーオン率も画面のまま）
  */
+/*
+ * v50：コースで回ったラウンドの、消えない記録（アプリに組みこむ。スマホの履歴が消えても残る）。
+ * 本人の依頼（12/8）「藤岡のスコアも記録で消えないようにしときたい」。GitHub で誰でも見られる形になるのは本人了承済み。
+ *   1つ = { d: 日付, course: コース, total: 合計, note: 補足 }。ホールごとの打数が分かるものは holes（パー）と score を足す
+ */
+const COURSE_ROUNDS = [
+  {
+    d: "2026-11-07",
+    course: "ツインレイクスCC（群馬県藤岡市）",
+    total: 144,
+    note: "初めてのラウンド。9番が2打のままの記録で、パット数は実際より多い。パー5の4ホールでパーより26打多かった。16番で初めてのパー（7I）。ホールごとの打数は残っていない。",
+  },
+];
+
 const PRACTICE_ROUNDS = [
   {
     d: "2026-12-04",
@@ -1713,6 +1727,30 @@ function waistList() {
   );
 }
 
+/** v50：コースで回ったラウンドの、消えない記録（新しい順） */
+function courseRoundCard() {
+  if (!COURSE_ROUNDS.length) return "";
+  return (
+    '<section class="card" id="crounds"><div class="h">コースのラウンド（消えない記録）</div>' +
+    COURSE_ROUNDS.slice()
+      .reverse()
+      .map(
+        (r) =>
+          '<p class="note"><b>' +
+          md(r.d) +
+          "</b>　" +
+          esc(r.course) +
+          "：<b>" +
+          r.total +
+          "</b>" +
+          (r.note ? "。" + esc(r.note) : "") +
+          "</p>",
+      )
+      .join("") +
+    '<p class="note">アプリに組みこんだ記録なので、スマホの履歴を消しても残ります。ラウンドのあと、合計（できればホールごとの打数）を Claude に送ると、ここに足します。</p></section>'
+  );
+}
+
 /** 練習ラウンド（シミュレーター）の成績表と、GDR の実力指数 */
 function practiceRoundCard() {
   const rounds = PRACTICE_ROUNDS.slice()
@@ -1906,6 +1944,7 @@ function clubLogCard() {
     '<p class="note legend"><span class="pf">●</span> 練習（フル）　<span class="ph">●</span> 練習（ハーフ）　<span class="pp">●</span> 練習（それ以外：腰高・スリークォーター・その他）　<span class="co">◆</span> コース（GPS）。縦の線は、真ん中の半分が入る幅（短いほど距離がそろっている）。</p>' +
     rows +
     '<p class="note">新しい練習の録音を Claude に送ると、ここに足して版を上げます。コースの実測は、ラウンドの記録から自動で入ります。</p></section>' +
+    courseRoundCard() +
     practiceRoundCard()
   );
 }

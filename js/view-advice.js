@@ -125,6 +125,10 @@ function advicePlan() {
     half(9, 18, "後半") +
     half(0, 18, "合計") +
     "</table></div>" +
+    (CO.facility
+      ? '<div class="h" style="margin-top:8px">練習施設（下調べ）</div>' +
+        CO.facility.map((x) => '<p class="note">・' + esc(x) + "</p>").join("")
+      : "") +
     '<p class="note">ホールごとの組み立ては「ホール」画面の「目標」に出ます。OB率は GDO の統計で、目安です。1回 OB を出すと計画より2打多くなります。</p></section>'
   );
 }
