@@ -136,8 +136,10 @@ function advicePlan() {
 /** アドバイス：番手別（使い方、ラフでの扱い、このコースだけの注意） */
 function adviceClubs() {
   const light = { lie: "light" },
-    tips = CO.clubTips || {};
+    tips = CO.clubTips || {},
+    L = clubShots();
   return (
+    TREND_LEGEND +
     R.clubs
       .map((c) => {
         const a = ADV[c.name];
@@ -145,6 +147,7 @@ function adviceClubs() {
           '<section class="card">' +
           clubHead(c.name, c.dist + "Y" + (ng(c, light) ? "" : "・浅いラフ" + eff(c, light) + "Y")) +
           swingDists(c) +
+          clubTrendBox(L, c.name) +
           '<div style="font-size:15px;line-height:1.6">' +
           esc(a ? a[1] : "登録した番手です。") +
           "</div>" +
@@ -264,21 +267,37 @@ function swingDists(c) {
   );
 }
 
+/**
+ * v53：番手別にも、飛距離の伸びのグラフ（「番手の距離」の画面と同じ図）。本人の依頼（12/8「番手別にもグラフを」）。
+ * L は clubShots() の結果（番手ごとに計算し直さないよう、画面ごとに1回だけ取る）
+ */
+function clubTrendBox(L, name) {
+  const svg = trendSvg(clubSessions(L, name), name);
+  return svg ? '<div class="cl" style="border-top:0;padding-top:0;margin-top:0">' + svg + "</div>" : "";
+}
+const TREND_LEGEND =
+  '<p class="note legend">グラフ：<span class="pf">●</span> 練習（フル）　<span class="ph">●</span> 練習（ハーフ）　<span class="pp">●</span> 練習（腰高・スリークォーター・その他）　<span class="co">◆</span> コース（GPS）。縦の線は、真ん中の半分が入る幅。くわしくは「番手の距離」の画面。</p>';
+
 function coachClubs() {
-  return R.clubs
-    .map((c) => {
-      const t = COACH[c.name];
-      if (!t) return "";
-      return (
-        '<section class="card">' +
-        clubHead(c.name, c.dist + "Y") +
-        swingDists(c) +
-        '<ul style="margin:0;padding-left:20px;line-height:1.6">' +
-        t.map((x) => "<li>" + esc(x) + "</li>").join("") +
-        "</ul></section>"
-      );
-    })
-    .join("");
+  const L = clubShots();
+  return (
+    TREND_LEGEND +
+    R.clubs
+      .map((c) => {
+        const t = COACH[c.name];
+        if (!t) return "";
+        return (
+          '<section class="card">' +
+          clubHead(c.name, c.dist + "Y") +
+          swingDists(c) +
+          clubTrendBox(L, c.name) +
+          '<ul style="margin:0;padding-left:20px;line-height:1.6">' +
+          t.map((x) => "<li>" + esc(x) + "</li>").join("") +
+          "</ul></section>"
+        );
+      })
+      .join("")
+  );
 }
 
 /** コーチ：基本の教え */
