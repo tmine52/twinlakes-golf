@@ -391,9 +391,16 @@ function feelBox(h) {
   );
 }
 
-/** このホールの危険・狙い・グリーン周り */
+/** v49：目標の打数とその呼び名（例「6（ダブルボギー）」） */
+function goalText(d) {
+  const nm = ["パー", "ボギー", "ダブルボギー", "トリプルボギー"][d.goal - d.p];
+  return d.goal + (nm ? "（" + nm + "）" : "");
+}
+
+/** このホールの目標・危険・狙い・グリーン周り */
 function hazardCard(d) {
   const rows = [
+    ["目標", d.goal ? goalText(d) + (d.plan ? "：" + d.plan : "") : ""], // v49：スコアの計画（コースに goal があるときだけ）
     ["危険", d.risk],
     ["狙い", d.aim],
     ["グリーン周り", d.green],

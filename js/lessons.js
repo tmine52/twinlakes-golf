@@ -198,8 +198,8 @@ const LESSONS = [
   {
     d: "2026-11-22",
     w: "日",
-    who: "WeGolf・ムンコーチ",
-    src: "レッスンの録音（約55分）。アプローチ（40Y前後）→ 9I → 7I → ユーティリティの順",
+    who: "WeGolf・大島コーチ（今村コーチの代わり）",
+    src: "レッスンの録音（約55分）。アプローチ（40Y前後）→ 9I → 7I → ユーティリティの順。コーチの名前は、録音の名前では「ムンコーチ」だったが、12/8 の本人の訂正で大島コーチ（録音の中に名前は出てこない）",
     good: [
       "アプローチの振り幅とリズムはちょうどいい。今のリズムをキープ。",
       "「腕で上げて同じ所に戻して当てる」第1段階はできている。次は体も一緒に動かす段階。",
@@ -580,6 +580,12 @@ function coachLessons() {
     '<section class="card"><div class="h">レッスンの振り返り</div><p class="note">レッスンごとに、コーチに言われたことを新しい順に並べています。次のレッスンの前に「次に意識すること」を見直してください。10/25 の体験レッスンから全' +
     LESSONS.length +
     "回分あります。大事なことを分類してまとめたものは「基本」です。</p></section>" +
+    // v49：全部のレッスンの「次に意識すること」を1枚に（本人の依頼「ブラウザでも並べて見たい」）
+    '<section class="card"><div class="h">次に意識すること（全' +
+    LESSONS.length +
+    "回・新しい順）</div>" +
+    LESSONS.map((l) => '<div class="t">' + esc(lsDay(l) + "　" + l.who) + "</div>" + list(l.next)).join("") +
+    "</section>" +
     LESSONS.map(
       (l, i) =>
         '<section class="card lesson"><details' +

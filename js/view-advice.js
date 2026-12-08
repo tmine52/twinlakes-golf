@@ -53,7 +53,7 @@ function adviceView() {
         ["club", "番手別"],
         ["chart", "残り距離"],
         ["lie", "ラフ・傾斜"],
-      ],
+      ].concat(D.some((d) => d.goal) ? [["plan", "スコア計画"]] : []), // v49：計画のあるコースだけ
       "adv",
       sec,
     ) +
@@ -64,7 +64,69 @@ function adviceView() {
     "・球の場所は" +
     LIE[lieOf(h)] +
     "です。下の「ホール」で戻れます。</p></section>";
-  app.innerHTML = tabs + (sec === "club" ? adviceClubs() : sec === "chart" ? adviceChart() : adviceLie());
+  app.innerHTML =
+    tabs +
+    (sec === "club"
+      ? adviceClubs()
+      : sec === "chart"
+        ? adviceChart()
+        : sec === "plan" && D.some((d) => d.goal)
+          ? advicePlan()
+          : adviceLie());
+}
+
+/**
+ * v49：アドバイス：スコア計画（コースのホールに goal・plan があるときだけ）。
+ * 18ホールの目標の打数・ティーの番手・OB率と、前半・後半・合計。今のホールは太字
+ */
+function advicePlan() {
+  const sum = (a, b) => D.slice(a, b).reduce((t, d) => t + (d.goal || d.p), 0),
+    par = (a, b) => D.slice(a, b).reduce((t, d) => t + d.p, 0),
+    ob = (d) => ((d.risk || "").match(/OB率 (\d+)%/) || [])[1],
+    row = (d, i) =>
+      "<tr" +
+      (i + 1 === R.cur ? ' class="sum"' : "") +
+      "><td>" +
+      (i + 1) +
+      "</td><td>" +
+      d.p +
+      "</td><td>" +
+      yards(i + 1) +
+      "</td><td>" +
+      (ob(d) ? ob(d) + "%" : "") +
+      "</td><td>" +
+      esc(d.club || "") +
+      "</td><td><b>" +
+      (d.goal || "") +
+      "</b></td></tr>",
+    head = "<tr><th>H</th><th>パー</th><th>Y</th><th>OB率</th><th>ティー</th><th>目標</th></tr>",
+    half = (a, b, nm) =>
+      '<tr class="sum"><td colspan="5">' +
+      nm +
+      "（パー" +
+      par(a, b) +
+      "）</td><td>" +
+      sum(a, b) +
+      "</td></tr>";
+  return (
+    '<section class="card"><div class="h">スコアの計画（' +
+    esc(CO.name) +
+    "）：合計 " +
+    sum(0, 18) +
+    "</div>" +
+    (CO.notes || []).map((x) => '<p class="note">・' + esc(x) + "</p>").join("") +
+    '<div style="overflow-x:auto"><table class="swt" style="font-size:13px">' +
+    head +
+    D.slice(0, 9).map(row).join("") +
+    half(0, 9, "前半") +
+    D.slice(9, 18)
+      .map((d, i) => row(d, i + 9))
+      .join("") +
+    half(9, 18, "後半") +
+    half(0, 18, "合計") +
+    "</table></div>" +
+    '<p class="note">ホールごとの組み立ては「ホール」画面の「目標」に出ます。OB率は GDO の統計で、目安です。1回 OB を出すと計画より2打多くなります。</p></section>'
+  );
 }
 
 /** アドバイス：番手別（使い方、ラフでの扱い、このコースだけの注意） */
