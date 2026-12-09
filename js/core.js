@@ -127,11 +127,17 @@ function halfOf(c) {
   return c.half > 0 ? c.half : Math.round((c.dist * HALF_RATE) / 5) * 5;
 }
 
-/** その番手の腰高スイングの距離（入れていなければ、練習で測った目安 DEF_WAIST、それもなければ55%） */
+/** その番手の腰高スイングの距離（入れていなければ、練習の腰高の記録（v57）、それもなければスリークォーターの55%） */
 function waistOf(c) {
   if (c.waist > 0) return c.waist;
-  if (typeof DEF_WAIST !== "undefined" && DEF_WAIST[c.name]) return DEF_WAIST[c.name];
+  const r = typeof waistRec === "function" ? waistRec(c.name) : null;
+  if (r) return r.y;
   return Math.round((c.dist * WAIST_RATE) / 5) * 5;
+}
+
+/** v57：腰高の距離の出どころ。"in" 自分で入れた／"rec" 練習の記録／"kari" 仮（55%） */
+function waistKind(c) {
+  return c.waist > 0 ? "in" : typeof waistRec === "function" && waistRec(c.name) ? "rec" : "kari";
 }
 
 /** 番手の勧めに使う距離（選んでいるスイングの距離） */

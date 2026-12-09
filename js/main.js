@@ -527,14 +527,13 @@ const ON_CLICK = {
     editSwing(a.shotsw);
   },
   wset(a) {
-    // v45：腰高の一覧の「入れる」（練習の腰高の真ん中を、その番手の腰高にする）
-    const c = R.clubs[a.wset],
-      v = Number(a.wto);
-    if (!c || !(v > 0 && v <= 350)) return;
-    c.waist = v;
+    // v45：腰高の一覧のボタン。v57：自分で入れた値を消して、練習の記録に戻す
+    const c = R.clubs[a.wset];
+    if (!c) return;
+    delete c.waist;
     save();
     render();
-    say(c.name + "の腰高を" + v + "Yにしました（練習の真ん中）。", 3000);
+    say(c.name + "の腰高を、練習の記録（" + waistOf(c) + "Y）に戻しました。", 3000);
   },
   prop(a) {
     const p = distProposals().find((x) => x.name === a.prop),
@@ -784,7 +783,7 @@ document.addEventListener("change", (e) => {
       delete c.waist;
       save();
       render();
-      say(c.name + "の腰高を、目安（" + waistOf(c) + "Y）に戻しました。", 2500);
+      say(c.name + "の腰高を、" + (waistRec(c.name) ? "練習の記録" : "仮の値") + "（" + waistOf(c) + "Y）に戻しました。", 2500);
       return;
     }
     const v = Number(t.value);

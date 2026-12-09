@@ -251,19 +251,19 @@ function coachView() {
  * 入れていない値は目安（スリークォーターの割合など）なので「（仮）」を付ける
  */
 function swingDists(c) {
-  const wk = !(c.waist > 0) && !(typeof DEF_WAIST !== "undefined" && DEF_WAIST[c.name]),
+  const wr = waistKind(c) === "rec" ? waistRec(c.name) : null,
     hk = !(c.half > 0),
-    item = (nm, y, kari) =>
+    item = (nm, y, mark) =>
       '<span style="white-space:nowrap;margin-right:12px">' +
       nm +
       " <b>" +
       y +
       "Y</b>" +
-      (kari ? "（仮）" : "") +
+      (mark === true ? "（仮）" : mark || "") +
       "</span>";
   return (
     '<div class="swd" style="font-size:15px;margin:2px 0 6px">' +
-    item("腰高", waistOf(c), wk) +
+    item("腰高", waistOf(c), wr ? "（練習" + wr.n + "球）" : waistKind(c) === "kari") +
     item("ハーフ", halfOf(c), hk) +
     item("スリークォーター", c.dist, false) +
     "</div>"
