@@ -1191,7 +1191,7 @@ def swing_waist(b, base):
     a = App(b, base).open()
     a.tab("clubs")
     ph = a.js("()=>R.clubs.map((c,i)=>c.name+':'+document.querySelector('[data-waist=\"'+i+'\"]').placeholder)")
-    check("腰高の欄が12番手ぶん。v57：練習の記録がある番手は記録（9I 65・8I 60・AW 45・PW 55・SW 20）、無い 5U などは（仮）", len(ph) == 12 and "9I:65（記録）" in ph and "8I:60（記録）" in ph and "AW:45（記録）" in ph and "PW:55（記録）" in ph and "SW:20（記録）" in ph and any(x.startswith("5U:") and x.endswith("（仮）") for x in ph), ph)
+    check("腰高の欄が12番手ぶん。練習の記録（9I 65・8I 60・AW 45・PW 55）、v61：3球未満は推定（7I 85・SW 30）、無い 5U などは（仮）", len(ph) == 12 and "9I:65（記録）" in ph and "8I:60（記録）" in ph and "AW:45（記録）" in ph and "PW:55（記録）" in ph and "SW:30（推定）" in ph and "7I:85（推定）" in ph and any(x.startswith("5U:") and x.endswith("（仮）") for x in ph), ph)
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
     i9 = a.js("R.clubs.findIndex(c=>c.name==='9I')")
     a.js("""i=>{const e=document.querySelector('[data-waist="'+i+'"]');e.value='60';e.dispatchEvent(new Event('change',{bubbles:true}))}""", i9)
@@ -1483,6 +1483,37 @@ def rounds_v50(b, base):
     t = a.text("#app")
     check("スコア計画に練習施設の下調べ（開場・5ヤード5打席・アプローチとバンカーはなし）", "練習施設（下調べ）" in t and "5ヤード・5打席" in t and "トップスタートの約30分前" in t, t[-600:])
     check("番手の距離・アドバイスの画面がスマホの幅に収まる", a.width_ok())
+    check("エラーなし", a.errors == [], a.errors)
+    a.close()
+
+
+@test
+def slope_bk_v61(b, base):
+    """v61：傾斜の打ち方（コーチの教え。図つき）、ラウンド前に記録の控えを促す、腰高の3球未満は前後の番手から推定"""
+    a = App(b, base).open()
+    a.tab("advice")
+    a.tap('[data-adv="lie"]')
+    t = a.text("#slope")
+    check("ラフ・傾斜の画面の先頭に、傾斜の打ち方（4つ・図つき）",
+          a.count("#slope svg") == 4 and all(k in t for k in ("つま先上がり", "つま先下がり", "左足上がり", "左足下がり", "右目の延長線上", "左目の延長線上", "短く持つ", "長く持つ", "右足寄り", "斜面と平行")), t[:200])
+    check("共通の教え（ハーフ・斜面と平行・重心を下）", "ハーフ（5割くらいの力感）" in t and "斜面に対して平行" in t and "重心を下に置く" in t)
+    check("ラフ・傾斜の画面がスマホの幅に収まる", a.width_ok())
+    g = a.js("()=>[...document.querySelectorAll('#slope svg')].map(s=>{const l=s.querySelector('line');return [+l.getAttribute('y1'),+l.getAttribute('y2')]})")
+    check("左足上がりは右（目標の側）が高い、左足下がりは右が低い", g[2][1] < g[2][0] and g[3][1] > g[3][0] and g[0][0] == g[0][1], g)
+    a.js("()=>{setCourse('adoniso');R.cur=1;R.bkAt=null;R.bkTs=0;render()}")
+    a.tab("hole")
+    check("ホール1番（ラウンド前・控えがまだ）に、記録の控えのカード", a.count("#bkremind") == 1 and "まだ取っていません" in a.text("#bkremind"))
+    a.tap("[data-goprep]")
+    check("当日準備に、記録の控えと傾斜の打ち方がある", a.count("#bkremind") == 1 and a.count("#slope") == 1 and "いちばん大事：傾斜の打ち方" in a.text("#prep") and "記録の控えを取る" in a.text("#prep"))
+    a.js("()=>{window.__bk=0;window.saveBackupFile=async()=>{window.__bk++;R.bkAt=ymd();R.bkTs=Date.now();save();render()}}")
+    a.tap('#bkremind [data-bk="file"]')
+    check("「控えをファイルで保存」で書き出し、最後の控えの日が出る", a.js("window.__bk") == 1 and a.js("ymd()") in a.text("#bkremind"), a.text("#bkremind")[:120])
+    a.tab("hole")
+    check("控えのあとに新しいラウンドが無ければ、ホール1番には出さない", a.count("#bkremind") == 0)
+    w = a.js("()=>Object.fromEntries(R.clubs.map(c=>[c.name,[waistOf(c),waistKind(c)]]))")
+    check("腰高：7I（1球）は 6I と 8I のあいだから推定、SW（2球）は AW から推定。3球以上は記録",
+          w["7I"][1] == "est" and w["SW"][1] == "est" and w["6I"][1] == w["8I"][1] == w["9I"][1] == "rec" and w["5U"][1] == "kari"
+          and w["6I"][0] > w["7I"][0] > w["8I"][0], w)
     check("エラーなし", a.errors == [], a.errors)
     a.close()
 
