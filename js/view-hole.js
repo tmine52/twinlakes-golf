@@ -21,7 +21,14 @@ function holeView() {
             esc(PRO_TIPS[0].check.slice(0, 3).join("」「")) +
             "」…。打つ前にプロの動画のポイントを見直します。",
         ) +
-        '<button class="ghost" data-gopro="1">プロ動画のポイントを見る</button></section>'
+        '<button class="ghost" data-gopro="1">プロ動画のポイントを見る</button>' +
+        // v59：当日の準備があるコースは、準備の画面へのボタンも出す
+        (CO.prep
+          ? '<button class="ghost" data-goprep="1" style="margin-top:6px">' +
+            esc(CO.prep.title) +
+            "を見る</button>"
+          : "") +
+        "</section>"
       : "") +
     nowCard(n, d, h) +
     gpsCard() +

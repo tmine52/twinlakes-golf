@@ -8,7 +8,7 @@
 function subTabs(items, attr, cur) {
   return (
     '<div style="display:grid;grid-template-columns:repeat(' +
-    (items.length > 6 ? 4 : items.length > 5 ? 3 : items.length) + // v44：6つは3列×2段、v55：7つ以上は4列（スマホの幅に収める）
+    (items.length > 6 ? 4 : items.length > 4 ? 3 : items.length) + // v44：6つは3列×2段、v55：7つ以上は4列、v59：5つも3列（スマホの幅に収める）
     ',minmax(0,1fr));gap:6px">' +
     items
       .map(
@@ -53,7 +53,9 @@ function adviceView() {
         ["club", "番手別"],
         ["chart", "残り距離"],
         ["lie", "ラフ・傾斜"],
-      ].concat(D.some((d) => d.goal) ? [["plan", "スコア計画"]] : []), // v49：計画のあるコースだけ
+      ]
+        .concat(D.some((d) => d.goal) ? [["plan", "スコア計画"]] : []) // v49：計画のあるコースだけ
+        .concat(CO.prep ? [["prep", "当日準備"]] : []), // v59：当日の準備があるコースだけ
       "adv",
       sec,
     ) +
@@ -72,7 +74,9 @@ function adviceView() {
         ? adviceChart()
         : sec === "plan" && D.some((d) => d.goal)
           ? advicePlan()
-          : adviceLie());
+          : sec === "prep" && CO.prep
+            ? advicePrep()
+            : adviceLie());
 }
 
 /**
@@ -130,6 +134,97 @@ function advicePlan() {
         CO.facility.map((x) => '<p class="note">・' + esc(x) + "</p>").join("")
       : "") +
     '<p class="note">ホールごとの組み立ては「ホール」画面の「目標」に出ます。OB率は GDO の統計で、目安です。1回 OB を出すと計画より2打多くなります。</p></section>'
+  );
+}
+
+/** v59：当日の準備のチェック（コースごと）。R.prep[コースid] = { c: {チェックid: 1}, pt: {"3歩": "メモ"}, ph: {番号: 1} } */
+function prepState() {
+  if (!R.prep || typeof R.prep !== "object" || Array.isArray(R.prep)) R.prep = {};
+  const s = R.prep[CO.id] || (R.prep[CO.id] = {});
+  ["c", "pt", "ph"].forEach((k) => {
+    if (!s[k] || typeof s[k] !== "object" || Array.isArray(s[k])) s[k] = {};
+  });
+  return s;
+}
+
+/** v59：チェックの1行（押すと ✓ が付く。もう一度押すと外れる） */
+function prepBox(key, text, on) {
+  return (
+    '<button class="' +
+    (on ? "act" : "ghost") +
+    '" style="display:block;width:100%;text-align:left;white-space:normal;height:auto;min-height:44px;padding:8px 10px;margin:4px 0;font-size:14px;line-height:1.5" data-prep="' +
+    key +
+    '" aria-pressed="' +
+    !!on +
+    '">' +
+    (on ? "✓ " : "□ ") +
+    esc(text) +
+    "</button>"
+  );
+}
+
+/**
+ * v59：アドバイス：当日の準備（コースに prep があるときだけ）。
+ * 本人の依頼（12/12）「12/22 当日の準備を1枚にまとめる」。時刻・練習でやること・パターの歩数のメモ・ブログ用の写真・作戦を1枚に
+ */
+function advicePrep() {
+  const p = CO.prep,
+    s = prepState(),
+    goal = D.reduce((t, d) => t + (d.goal || d.p), 0),
+    ut = D.map((d, i) => (/UT|4U|5U/.test(d.club || "") ? i + 1 : 0)).filter((x) => x),
+    done = p.check.filter((x) => s.c[x[0]]).length + p.photos.filter((x, i) => s.ph[i]).length,
+    all = p.check.length + p.photos.length;
+  return (
+    '<section class="card" id="prep"><div class="h">' +
+    esc(p.title) +
+    "（" +
+    esc(CO.name) +
+    '）</div><p class="note">チェック ' +
+    done +
+    "/" +
+    all +
+    "。押すと ✓ が付きます（もう一度押すと外れます）。</p>" +
+    '<div class="h" style="margin-top:8px">時刻</div>' +
+    '<table class="swt" style="font-size:14px">' +
+    p.times
+      .map(
+        (t) =>
+          '<tr><td style="white-space:nowrap"><b>' +
+          esc(t[0]) +
+          '</b></td><td style="text-align:left">' +
+          esc(t[1]) +
+          "</td></tr>",
+      )
+      .join("") +
+    "</table>" +
+    '<div class="h" style="margin-top:10px">着いてからの練習</div>' +
+    p.check.map((x) => prepBox("c:" + x[0], x[1], s.c[x[0]])).join("") +
+    '<div class="h" style="margin-top:10px">パターの距離（3歩・5歩・10歩）</div>' +
+    '<p class="note">打ってみて、強さや転がり方を書いておきます（例：「5歩は思ったより強め」）。</p>' +
+    p.putt
+      .map(
+        (k) =>
+          '<label style="display:block;margin:6px 0"><b>' +
+          esc(k) +
+          '</b> <input type="text" maxlength="60" style="width:100%;font-size:16px;padding:6px" data-pputt="' +
+          esc(k) +
+          '" value="' +
+          esc(s.pt[k] || "") +
+          '" placeholder="強さ・転がりのメモ"></label>',
+      )
+      .join("") +
+    '<div class="h" style="margin-top:10px">写真（ブログ用）</div>' +
+    p.photos.map((x, i) => prepBox("ph:" + i, x, s.ph[i])).join("") +
+    '<div class="h" style="margin-top:10px">作戦（くわしくは「スコア計画」）</div>' +
+    '<p class="note">・目標 ' +
+    goal +
+    "（110 以下）。パー3は5、パー5は8、パー4は6（4・6・10番は5）。3パットは仕方なし</p>" +
+    (ut.length
+      ? '<p class="note">・ティーを UT（4U・5U、ティーは低め）で打つホール：' + ut.join("・") + "番</p>"
+      : "") +
+    (CO.facility ? CO.facility.map((x) => '<p class="note">・' + esc(x) + "</p>").join("") : "") +
+    '<button class="ghost" data-gopro="1" style="margin-top:8px">プロ動画のポイントを見る</button>' +
+    "</section>"
   );
 }
 

@@ -190,6 +190,7 @@ function backupText() {
       rid: R.rid || null,
       rdate: R.rdate || null,
       pc: R.pc || {}, // v55：プロのアドバイスの毎日のチェック
+      prep: R.prep || {}, // v59：当日の準備のチェックとパターのメモ
     },
   });
 }
@@ -479,6 +480,29 @@ function readBackup(txt) {
             (o.pc[k] || (o.pc[k] = {}))[id] = { seen: x.seen ? 1 : 0, v };
           });
       });
+  // v59：当日の準備（コースid・チェックの値・メモの長さを確かめて、知っている形だけ取り出す）
+  o.prep = {};
+  if (d.prep && typeof d.prep === "object" && !Array.isArray(d.prep))
+    Object.keys(d.prep)
+      .filter(isId)
+      .slice(0, 50)
+      .forEach((k) => {
+        const x = d.prep[k],
+          y = { c: {}, pt: {}, ph: {} };
+        if (!x || typeof x !== "object") return;
+        ["c", "ph"].forEach((g) => {
+          if (x[g] && typeof x[g] === "object")
+            Object.keys(x[g])
+              .filter((id) => /^[a-z0-9]{1,10}$/.test(id))
+              .slice(0, 30)
+              .forEach((id) => (y[g][id] = x[g][id] ? 1 : 0));
+        });
+        if (x.pt && typeof x.pt === "object")
+          Object.keys(x.pt)
+            .filter((id) => /^\d{1,2}歩$/.test(id))
+            .forEach((id) => typeof x.pt[id] === "string" && (y.pt[id] = x.pt[id].slice(0, 60)));
+        o.prep[k] = y;
+      });
   o.cur = cleanRound(d);
   o.course = typeof d.course === "string" && isId(d.course) ? d.course : null;
   return o;
@@ -515,6 +539,16 @@ function applyBackup(o) {
   if (o.pc && Object.keys(o.pc).length) {
     if (!R.pc || typeof R.pc !== "object" || Array.isArray(R.pc)) R.pc = {};
     Object.keys(o.pc).forEach((k) => (R.pc[k] = Object.assign(R.pc[k] || {}, o.pc[k])));
+  }
+  // v59：当日の準備は、コースごとに控えの内容を足す（同じものは控えのほう）
+  if (o.prep && Object.keys(o.prep).length) {
+    if (!R.prep || typeof R.prep !== "object" || Array.isArray(R.prep)) R.prep = {};
+    Object.keys(o.prep).forEach((k) => {
+      const a = R.prep[k] || (R.prep[k] = {});
+      ["c", "pt", "ph"].forEach(
+        (g) => (a[g] = Object.assign(a[g] && typeof a[g] === "object" ? a[g] : {}, o.prep[k][g])),
+      );
+    });
   }
   R.fix = R.fix || {};
   Object.keys(o.fix).forEach((k) => {

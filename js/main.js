@@ -175,6 +175,23 @@ const ON_CLICK = {
     render();
     window.scrollTo(0, 0);
   },
+  /* v59：ホール画面から「当日の準備」を開く */
+  goprep() {
+    U.view = "advice";
+    U.adv = "prep";
+    disarm();
+    render();
+    window.scrollTo(0, 0);
+  },
+  /* v59：当日の準備のチェック（c:チェックid か ph:写真の番号。もう一度押すと外れる） */
+  prep(a) {
+    const [k, id] = a.prep.split(":"),
+      s = prepState();
+    if (!(k === "c" || k === "ph")) return;
+    s[k][id] = s[k][id] ? 0 : 1;
+    save();
+    render();
+  },
   /* v55：今日「動画を見た」（もう一度押すと取り消し） */
   pseen(a) {
     const c = proDay(ymd(), a.pseen);
@@ -767,6 +784,13 @@ document.addEventListener("change", (e) => {
     });
     return;
   }
+  // v59：当日の準備のパターの歩数のメモ
+  if (t.dataset && t.dataset.pputt != null) {
+    prepState().pt[t.dataset.pputt] = t.value.slice(0, 60);
+    save();
+    say(t.dataset.pputt + "のメモを残しました。", 2000);
+    return;
+  }
   // 用語の分類
   if (t.dataset && t.dataset.gk != null) {
     U.gk = t.value;
@@ -783,7 +807,15 @@ document.addEventListener("change", (e) => {
       delete c.waist;
       save();
       render();
-      say(c.name + "の腰高を、" + (waistRec(c.name) ? "練習の記録" : "仮の値") + "（" + waistOf(c) + "Y）に戻しました。", 2500);
+      say(
+        c.name +
+          "の腰高を、" +
+          (waistRec(c.name) ? "練習の記録" : "仮の値") +
+          "（" +
+          waistOf(c) +
+          "Y）に戻しました。",
+        2500,
+      );
       return;
     }
     const v = Number(t.value);
