@@ -131,13 +131,52 @@ function halfOf(c) {
 function waistOf(c) {
   if (c.waist > 0) return c.waist;
   const r = typeof waistRec === "function" ? waistRec(c.name) : null;
+  if (r && r.n >= 3) return r.y;
+  const e = waistEst(c.name); // v61：記録が3球未満なら、前後の番手の記録から推定
+  if (e) return e;
   if (r) return r.y;
   return Math.round((c.dist * WAIST_RATE) / 5) * 5;
 }
 
-/** v57：腰高の距離の出どころ。"in" 自分で入れた／"rec" 練習の記録／"kari" 仮（55%） */
+/**
+ * v61：腰高の距離の推定（本人の了承 12/12「3球未満の番手は前後の番手から推定」）。
+ * 記録が3球以上ある番手を目安にし、「腰高の真ん中 ÷ スリークォーターの距離」の割合を、前後の目安の番手のあいだで按分する。
+ * 前後の両方に目安があるときと、記録が1〜2球あって隣の番手が目安のときだけ推定する（それ以外は null）
+ */
+function waistEst(name) {
+  if (typeof waistRec !== "function") return null;
+  const cl = R.clubs || [],
+    i = cl.findIndex((c) => c.name === name),
+    rec = waistRec(name);
+  if (i < 0 || (rec && rec.n >= 3)) return null;
+  const anchor = (j) => {
+    const c = cl[j],
+      r = c && waistRec(c.name);
+    return r && r.n >= 3 && c.dist > 0 ? { j, ratio: r.med / c.dist } : null;
+  };
+  let lo = null,
+    hi = null;
+  for (let j = i - 1; j >= 0 && !lo; j--) lo = anchor(j);
+  for (let j = i + 1; j < cl.length && !hi; j++) hi = anchor(j);
+  let ratio = null;
+  if (lo && hi) ratio = lo.ratio + ((hi.ratio - lo.ratio) * (i - lo.j)) / (hi.j - lo.j);
+  else if (rec && lo && lo.j === i - 1) ratio = lo.ratio;
+  else if (rec && hi && hi.j === i + 1) ratio = hi.ratio;
+  return ratio ? Math.round((cl[i].dist * ratio) / 5) * 5 : null;
+}
+
+/** v57：腰高の距離の出どころ。"in" 自分で入れた／"rec" 練習の記録（3球以上。v61）／"est" 前後の番手から推定（v61）／"kari" 仮（55%） */
 function waistKind(c) {
-  return c.waist > 0 ? "in" : typeof waistRec === "function" && waistRec(c.name) ? "rec" : "kari";
+  if (c.waist > 0) return "in";
+  const r = typeof waistRec === "function" ? waistRec(c.name) : null;
+  if (r && r.n >= 3) return "rec";
+  if (waistEst(c.name)) return "est";
+  return r ? "rec" : "kari";
+}
+
+/** v61：腰高の出どころの表示 */
+function waistMark(c) {
+  return { in: "（入力）", rec: "（記録）", est: "（推定）", kari: "（仮）" }[waistKind(c)];
 }
 
 /** 番手の勧めに使う距離（選んでいるスイングの距離） */

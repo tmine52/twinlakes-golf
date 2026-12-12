@@ -229,6 +229,30 @@ function bkWarn() {
   );
 }
 
+/**
+ * v61：ラウンドの前に「記録の控え」を促すカード（当日準備と、ホール1番のラウンド前）。
+ * 本人の依頼（12/12）「ラウンド前に記録の控えを促す。やり方がいまいち分からない」。押すと、その場で控えを書き出す
+ */
+function bkRemind() {
+  const n = bkPending();
+  return (
+    '<section class="card" id="bkremind"><div class="h">記録の控え（ラウンドの前に）</div>' +
+    '<p class="note">記録（履歴・番手の距離・チェック）は、このスマホの中だけにあります。スマホをなくしたり、ブラウザのデータが消えたりしたときのために、1つのファイルにして別の場所へ残します。</p>' +
+    '<p style="margin:6px 0">最後の控え：<b>' +
+    (R.bkAt ? esc(R.bkAt) : "まだ取っていません") +
+    "</b>" +
+    (n
+      ? '　<span style="color:var(--danger);font-weight:700">そのあとの新しいラウンド ' + n + " 回</span>"
+      : R.bkAt
+        ? '　<span style="color:var(--good)">そのあとの新しいラウンドはありません</span>'
+        : "") +
+    "</p>" +
+    '<ol class="note" style="margin:4px 0 6px 1.2em;padding:0"><li>「控えをファイルで保存」を押す</li><li>共有の画面が出たら「ドライブ」（Google ドライブ）か、自分あてのメールを選ぶ（出ない機種は、ダウンロードに保存されます）</li><li>戻すときは「番手の距離」→「記録の控え」→「控えから戻す」</li></ol>' +
+    '<div class="two"><button class="act" data-bk="file">控えをファイルで保存</button><button class="ghost" data-bk="copy">文でコピー</button></div>' +
+    "</section>"
+  );
+}
+
 /** 控えをファイルにして、共有（使えなければダウンロード）で保存する */
 async function saveBackupFile() {
   const t = backupText(),

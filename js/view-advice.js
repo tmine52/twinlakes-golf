@@ -184,6 +184,7 @@ function advicePrep() {
     "/" +
     all +
     "。押すと ✓ が付きます（もう一度押すと外れます）。</p>" +
+    '<p class="note" style="font-weight:700">いちばん大事：傾斜の打ち方（このページのいちばん下）。練習場でも、ボールの位置と短く・長く持つのを確かめておきます。</p>' +
     '<div class="h" style="margin-top:8px">時刻</div>' +
     '<table class="swt" style="font-size:14px">' +
     p.times
@@ -224,7 +225,9 @@ function advicePrep() {
       : "") +
     (CO.facility ? CO.facility.map((x) => '<p class="note">・' + esc(x) + "</p>").join("") : "") +
     '<button class="ghost" data-gopro="1" style="margin-top:8px">プロ動画のポイントを見る</button>' +
-    "</section>"
+    "</section>" +
+    bkRemind() +
+    slopeCard()
   );
 }
 
@@ -292,12 +295,172 @@ function adviceChart() {
   );
 }
 
+/**
+ * v61：傾斜の打ち方の図（正面から見た簡単な絵）。目標は右（正面から見ると、打つ人の左足が右側）。
+ * 青：ボールの位置・斜面と平行の目安（そうする所）。赤：出やすいミス。つま先上がり・下がりは、横から見た小さな図も添える
+ */
+function slopeSvg(id) {
+  const W = 240,
+    tilt = id === "leftup" ? 24 : id === "leftdown" ? -24 : 0, // 地面の傾き（プラス＝右＝目標の側が高い）
+    gy = (x) => 150 + (tilt * (W / 2 - x)) / W, // その x の地面の高さ
+    rf = 92,
+    lf = 148, // 右足・左足の x
+    hipY = (gy(rf) + gy(lf)) / 2 - 58,
+    sh = tilt / 5, // 肩の傾き（斜面と平行）
+    shY = hipY - 36,
+    head = shY - 16,
+    ballX = id === "toeup" ? 108 : id === "toedown" ? 132 : 104,
+    ballY = gy(ballX) - 5,
+    handX = 120,
+    handY = hipY + 14,
+    eyeX = id === "toedown" ? 126 : 114,
+    blue = "var(--accent)",
+    red = "var(--danger)",
+    ink = "var(--fg)",
+    line = (x1, y1, x2, y2, c, w, dash) =>
+      '<line x1="' +
+      x1 +
+      '" y1="' +
+      y1 +
+      '" x2="' +
+      x2 +
+      '" y2="' +
+      y2 +
+      '" stroke="' +
+      c +
+      '" stroke-width="' +
+      (w || 3) +
+      '"' +
+      (dash ? ' stroke-dasharray="4 3"' : "") +
+      ' stroke-linecap="round"/>',
+    text = (x, y, s, c, anchor) =>
+      '<text x="' +
+      x +
+      '" y="' +
+      y +
+      '" font-size="11" fill="' +
+      (c || ink) +
+      '" text-anchor="' +
+      (anchor || "middle") +
+      '">' +
+      esc(s) +
+      "</text>";
+  let g =
+    // 地面と足
+    line(10, gy(10), W - 10, gy(W - 10), "var(--good)", 4) +
+    line(rf - 10, gy(rf - 10) - 3, rf + 10, gy(rf + 10) - 3, ink, 5) +
+    line(lf - 10, gy(lf - 10) - 3, lf + 10, gy(lf + 10) - 3, ink, 5) +
+    // 脚・胴・肩・頭
+    line(rf, gy(rf) - 6, 112, hipY, ink) +
+    line(lf, gy(lf) - 6, 128, hipY, ink) +
+    line(120, hipY, 120, shY, ink) +
+    line(100, shY + sh, 140, shY - sh, ink) +
+    '<circle cx="120" cy="' +
+    head +
+    '" r="12" fill="none" stroke="' +
+    ink +
+    '" stroke-width="3"/>' +
+    '<circle cx="114" cy="' +
+    (head - 1) +
+    '" r="1.8" fill="' +
+    ink +
+    '"/><circle cx="126" cy="' +
+    (head - 1) +
+    '" r="1.8" fill="' +
+    ink +
+    '"/>' +
+    // 腕とクラブ
+    line(100, shY + sh, handX, handY, ink) +
+    line(140, shY - sh, handX, handY, ink) +
+    line(handX, handY, ballX + 4, ballY + 2, "var(--muted)", 2) +
+    // ボール
+    '<circle cx="' +
+    ballX +
+    '" cy="' +
+    ballY +
+    '" r="5" fill="#fff" stroke="' +
+    ink +
+    '" stroke-width="1.5"/>' +
+    text(rf, gy(rf) + 16, "右足") +
+    text(lf, gy(lf) + 16, "左足") +
+    text(W - 12, 18, "目標 →", "var(--muted)", "end");
+  if (id === "toeup" || id === "toedown") {
+    // 目からボールへの青い点線（右目か左目の延長線上）
+    g +=
+      line(eyeX, head + 2, ballX, ballY - 6, blue, 2, true) +
+      text(12, gy(12) - 12, "● ボールは" + (id === "toeup" ? "右目の下" : "左目の下"), blue, "start");
+    // 横から見た小さな図
+    const up = id === "toeup";
+    g +=
+      '<rect x="6" y="6" width="74" height="54" rx="6" fill="var(--soft)"/>' +
+      text(43, 18, "横から見ると", "var(--muted)") +
+      line(12, up ? 54 : 34, 74, up ? 34 : 54, "var(--good)", 3) +
+      line(22, (up ? 54 : 34) - 18 + (up ? -3 : 3), 22, (up ? 54 : 34) - 3, ink, 3) +
+      '<circle cx="22" cy="' +
+      ((up ? 54 : 34) - 22) +
+      '" r="4" fill="none" stroke="' +
+      ink +
+      '" stroke-width="2"/>' +
+      '<circle cx="58" cy="' +
+      ((up ? 40 : 48) - 4) +
+      '" r="3.5" fill="#fff" stroke="' +
+      ink +
+      '" stroke-width="1.5"/>';
+    g += text(handX + 28, handY - 2, up ? "短く持つ" : "長く持つ", blue, "start");
+  } else {
+    // 肩と腰を斜面と平行に（青の点線）
+    g +=
+      line(84, shY + sh * 1.8, 156, shY - sh * 1.8, blue, 2, true) +
+      text(176, shY - sh * 2 - 4, "斜面と平行", blue, "start");
+    g += text(12, Math.min(gy(12), gy(W - 12)) - 34, "● ボールは右足寄り", blue, "start");
+  }
+  g += text(W / 2, 194, (SLOPE_TIPS.find((x) => x[0] === id) || [])[3] || "", red);
+  return (
+    '<svg viewBox="0 0 ' +
+    W +
+    ' 202" role="img" aria-label="' +
+    esc((SLOPE_TIPS.find((x) => x[0] === id) || [])[1] || "") +
+    'の構えの図" style="width:100%;max-width:320px;display:block;margin:6px auto">' +
+    g +
+    "</svg>"
+  );
+}
+
+/** v61：傾斜の打ち方（コーチの教え）を、図と文で1枚に */
+function slopeCard() {
+  if (typeof SLOPE_TIPS === "undefined") return "";
+  return (
+    '<section class="card" id="slope"><div class="h">傾斜の打ち方（コーチの教え）</div>' +
+    SLOPE_COMMON.map((x) => '<p class="note">・' + esc(x) + "</p>").join("") +
+    SLOPE_TIPS.map(
+      (t) =>
+        '<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><div class="t" style="font-weight:700;font-size:16px">' +
+        esc(t[1]) +
+        '</div><p class="note" style="margin:2px 0">' +
+        esc(t[2]) +
+        "</p>" +
+        slopeSvg(t[0]) +
+        '<table class="swt" style="font-size:14px"><tr><td style="white-space:nowrap">ボール</td><td style="text-align:left"><b>' +
+        esc(t[4]) +
+        '</b></td></tr><tr><td style="white-space:nowrap">持ち方</td><td style="text-align:left">' +
+        esc(t[5]) +
+        '</td></tr><tr><td style="white-space:nowrap">振り方</td><td style="text-align:left">' +
+        esc(t[6]) +
+        '</td></tr><tr><td style="white-space:nowrap">出やすい球</td><td style="text-align:left;color:var(--danger)">' +
+        esc(t[3]) +
+        "</td></tr></table></div>",
+    ).join("") +
+    '<p class="note">図は正面から見た目安です（目標は右）。青はそうする所、赤は出やすいミスです。</p></section>'
+  );
+}
+
 /** アドバイス：ラフ・傾斜の考え方 */
 function adviceLie() {
   return (
+    slopeCard() + // v61：コーチの教えの傾斜の打ち方を先に
     '<section class="card"><dl>' +
     LIE_GUIDE.map((x) => "<dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>").join("") +
-    '</dl><p class="note">ラフの割引と傾斜の項目は一般的な目安です。コーチの指示を優先してください。</p></section>'
+    '</dl><p class="note">ラフの割引と傾斜の項目は一般的な目安です。上の「傾斜の打ち方（コーチの教え）」を優先してください。</p></section>'
   );
 }
 
@@ -358,7 +521,11 @@ function swingDists(c) {
       "</span>";
   return (
     '<div class="swd" style="font-size:15px;margin:2px 0 6px">' +
-    item("腰高", waistOf(c), wr ? "（練習" + wr.n + "球）" : waistKind(c) === "kari") +
+    item(
+      "腰高",
+      waistOf(c),
+      wr ? "（練習" + wr.n + "球）" : waistKind(c) === "est" ? "（推定）" : waistKind(c) === "kari",
+    ) +
     item("ハーフ", halfOf(c), hk) +
     item("スリークォーター", c.dist, false) +
     "</div>"

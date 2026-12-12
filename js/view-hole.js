@@ -28,7 +28,9 @@ function holeView() {
             esc(CO.prep.title) +
             "を見る</button>"
           : "") +
-        "</section>"
+        "</section>" +
+        // v61：控えのあとに新しいラウンドがある（または控えがまだ）なら、控えを促す
+        (bkPending() || !R.bkAt ? bkRemind() : "")
       : "") +
     nowCard(n, d, h) +
     gpsCard() +
