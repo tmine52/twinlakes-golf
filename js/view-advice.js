@@ -198,6 +198,15 @@ function advicePrep() {
       )
       .join("") +
     "</table>" +
+    // v62：直前のレッスンの「次に意識すること」（ラウンドでも使う）
+    (typeof LESSONS !== "undefined" && LESSONS[0]
+      ? '<div class="h" style="margin-top:10px">直前のレッスン（' +
+        esc(lsDay(LESSONS[0])) +
+        "）で意識すること</div>" +
+        '<ul style="margin:4px 0 8px;padding-left:20px;line-height:1.6">' +
+        LESSONS[0].next.map((x) => "<li>" + esc(x) + "</li>").join("") +
+        "</ul>"
+      : "") +
     '<div class="h" style="margin-top:10px">着いてからの練習</div>' +
     p.check.map((x) => prepBox("c:" + x[0], x[1], s.c[x[0]])).join("") +
     '<div class="h" style="margin-top:10px">パターの距離（3歩・5歩・10歩）</div>' +
