@@ -5,8 +5,8 @@
  * 画面の表示と、保存係（sw.js）の両方が、この値を読みます。
  */
 const APP_NAME = "ゴルフ攻略";
-const APP_VER = "v64";
-const APP_DATE = "2026-12-13";
+const APP_VER = "v65";
+const APP_DATE = "2026-12-14";
 
 /* ホールの画像（images.js）の版。images.js を作り直したときだけ上げます。 */
 const IMG_REV = "1";

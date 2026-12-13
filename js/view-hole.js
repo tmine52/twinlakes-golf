@@ -411,15 +411,27 @@ function feelBox(h) {
 }
 
 /** v49：目標の打数とその呼び名（例「6（ダブルボギー）」） */
-function goalText(d) {
-  const nm = ["パー", "ボギー", "ダブルボギー", "トリプルボギー"][d.goal - d.p];
-  return d.goal + (nm ? "（" + nm + "）" : "");
+function goalText(d, n) {
+  const g = n || d.goal,
+    nm = ["パー", "ボギー", "ダブルボギー", "トリプルボギー"][g - d.p];
+  return g + (nm ? "（" + nm + "）" : "");
+}
+
+/** v65：マイパー（パー＋CO.mypar。12/13 大塩コーチ「どのホールもパーに1を足して考える」）。無いコースは 0 */
+function myPar(d) {
+  return CO.mypar ? d.p + CO.mypar : 0;
+}
+
+/** v65：マイパーとその呼び名（例「5（ボギー）」） */
+function myParText(d) {
+  return goalText(d, myPar(d));
 }
 
 /** このホールの目標・危険・狙い・グリーン周り */
 function hazardCard(d) {
   const rows = [
-    ["目標", d.goal ? goalText(d) + (d.plan ? "：" + d.plan : "") : ""], // v49：スコアの計画（コースに goal があるときだけ）
+    // v49：スコアの計画（コースに goal があるときだけ）。v65：マイパー（コーチの考え）があれば「マイパー◯・上限◯」
+    ["目標", d.goal ? (CO.mypar ? "マイパー " + myParText(d) + "・上限 " : "") + goalText(d) + (d.plan ? "：" + d.plan : "") : ""],
     ["危険", d.risk],
     ["狙い", d.aim],
     ["グリーン周り", d.green],

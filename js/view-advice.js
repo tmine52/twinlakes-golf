@@ -85,6 +85,8 @@ function adviceView() {
  */
 function advicePlan() {
   const sum = (a, b) => D.slice(a, b).reduce((t, d) => t + (d.goal || d.p), 0),
+    my = !!CO.mypar, // v65：マイパー（コーチの考え）の列
+    mys = (a, b) => D.slice(a, b).reduce((t, d) => t + myPar(d), 0),
     par = (a, b) => D.slice(a, b).reduce((t, d) => t + d.p, 0),
     ob = (d) => ((d.risk || "").match(/OB率 (\d+)%/) || [])[1],
     row = (d, i) =>
@@ -101,22 +103,28 @@ function advicePlan() {
       "</td><td>" +
       esc(d.club || "") +
       "</td><td><b>" +
+      (my ? myPar(d) + "</b></td><td>" : "") +
       (d.goal || "") +
-      "</b></td></tr>",
-    head = "<tr><th>H</th><th>パー</th><th>Y</th><th>OB率</th><th>ティー</th><th>目標</th></tr>",
+      (my ? "" : "</b>") +
+      "</td></tr>",
+    head =
+      "<tr><th>H</th><th>パー</th><th>Y</th><th>OB率</th><th>ティー</th>" +
+      (my ? "<th>マイパー</th><th>上限</th>" : "<th>目標</th>") +
+      "</tr>",
     half = (a, b, nm) =>
       '<tr class="sum"><td colspan="5">' +
       nm +
       "（パー" +
       par(a, b) +
       "）</td><td>" +
+      (my ? mys(a, b) + "</td><td>" : "") +
       sum(a, b) +
       "</td></tr>";
   return (
     '<section class="card"><div class="h">スコアの計画（' +
     esc(CO.name) +
-    "）：合計 " +
-    sum(0, 18) +
+    "）：" +
+    (my ? "マイパー " + mys(0, 18) + "・上限 " + sum(0, 18) : "合計 " + sum(0, 18)) +
     "</div>" +
     (CO.notes || []).map((x) => '<p class="note">・' + esc(x) + "</p>").join("") +
     '<div style="overflow-x:auto"><table class="swt" style="font-size:13px">' +
@@ -171,6 +179,7 @@ function advicePrep() {
   const p = CO.prep,
     s = prepState(),
     goal = D.reduce((t, d) => t + (d.goal || d.p), 0),
+    mys = D.reduce((t, d) => t + myPar(d), 0),
     ut = D.map((d, i) => (/UT|4U|5U/.test(d.club || "") ? i + 1 : 0)).filter((x) => x),
     done = p.check.filter((x) => s.c[x[0]]).length + p.photos.filter((x, i) => s.ph[i]).length,
     all = p.check.length + p.photos.length;
@@ -226,9 +235,16 @@ function advicePrep() {
     '<div class="h" style="margin-top:10px">写真（ブログ用）</div>' +
     p.photos.map((x, i) => prepBox("ph:" + i, x, s.ph[i])).join("") +
     '<div class="h" style="margin-top:10px">作戦（くわしくは「スコア計画」）</div>' +
-    '<p class="note">・目標 ' +
-    goal +
-    "（110 以下）。パー3は5、パー5は8、パー4は6（4・6・10番は5）。3パットは仕方なし</p>" +
+    (CO.mypar
+      ? '<p class="note">・大塩コーチの考え方：どのホールもパーに1を足した「マイパー」で考える（パー3なら4、パー4なら5、パー5なら6）。マイパーの合計 ' +
+        mys +
+        "</p>" +
+        '<p class="note">・上限はダブルボギー（合計 ' +
+        goal +
+        "。110 以下まで予備 " +
+        (110 - goal) +
+        "打）。ボギーオン → 2パット。3パットでも上限に収まる。取り返そうとしない</p>"
+      : '<p class="note">・目標 ' + goal + "（110 以下）</p>") +
     (ut.length
       ? '<p class="note">・ティーを UT（4U・5U、ティーは低め）で打つホール：' + ut.join("・") + "番</p>"
       : "") +
