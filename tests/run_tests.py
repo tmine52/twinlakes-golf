@@ -1600,6 +1600,7 @@ def plan_v49(b, base):
     t = a.text("#app")
     check("レッスン：全部の「次に意識すること」を1枚に（新しい順）", "次に意識すること（全9回・新しい順）" in t and t.find("12/6（日）") < t.find("10/25（日）"), t[:300])
     check("11/22 は大塩コーチ（v63）", "11/22（日）　WeGolf・大塩コーチ（今村コーチの代わり）" in t and "大島" not in t)
+    check("アプリのどこにも「大島」が残っていない（v64）", a.js("JSON.stringify(LESSONS).includes('大島')") is False)
     check("エラーなし", a.errors == [], a.errors)
     a.close()
 
