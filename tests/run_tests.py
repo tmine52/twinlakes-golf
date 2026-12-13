@@ -1539,7 +1539,7 @@ def prep_v59(b, base):
     a.tap("[data-goprep]")
     t = a.text("#prep")
     check("アドバイス →「当日準備」が開く。時刻（5:30 出発・9:15 スタート）・練習・パター・写真・作戦が1枚",
-          a.js("U.view") == "advice" and a.js("U.adv") == "prep" and "5:30" in t and "9:15" in t and "3歩" in t and "写真（ブログ用）" in t and "目標 109" in t, t[:300])
+          a.js("U.view") == "advice" and a.js("U.adv") == "prep" and "5:30" in t and "9:15" in t and "3歩" in t and "写真（ブログ用）" in t and "マイパーの合計 90" in t and "合計 108。110 以下まで予備 2打" in t, t[:300])
     check("UT で打つホールの一覧（OB率の高いホールを含む）", all(("・" + str(n) + "・") in ("・" + t.split("打つホール：")[1].split("番")[0] + "・") for n in (3, 11, 12, 13, 15, 18)), t)
     check("チェックは 0/10 から", "チェック 0/10" in t, t[:120])
     a.tap('[data-prep="c:pg"]')
@@ -1579,18 +1579,21 @@ def plan_v49(b, base):
           len(c["holes"]) == 18 and sum(h["p"] for h in c["holes"]) == 72 and sum(h["y"]["w"] for h in c["holes"]) == 6010
           and sum(h["y"]["w"] for h in c["holes"][:9]) == 3013)
     check("HDCP は 1〜18 が1回ずつ", sorted(h["hc"] for h in c["holes"]) == list(range(1, 19)))
-    check("計画の合計は 109（110 以下）。パー3 は全部 5、パー5 は全部 8、ボギーは 4・6・10番",
-          sum(h["goal"] for h in c["holes"]) == 109 and all(h["goal"] == 5 for h in c["holes"] if h["p"] == 3)
-          and all(h["goal"] == 8 for h in c["holes"] if h["p"] == 5)
-          and [i + 1 for i, h in enumerate(c["holes"]) if h["goal"] - h["p"] == 1] == [4, 6, 10])
+    # v65：12/14 本人「一旦コーチのプランで」→ マイパー（パー＋1）と上限（ダブルボギー）
+    check("v65：計画はコーチの考え。マイパー＝パー＋1（合計 90）、上限＝ダブルボギー（全ホール。合計 108）",
+          c.get("mypar") == 1 and sum(h["goal"] for h in c["holes"]) == 108 and all(h["goal"] == h["p"] + 2 for h in c["holes"])
+          and sum(h["p"] + 1 for h in c["holes"]) == 90)
+    check("v65：どのホールの組み立てにも「マイパー」があり、「3パットまでOK」の言い方は残っていない",
+          all("マイパー" + str(h["p"] + 1) in h["plan"] for h in c["holes"]) and not any("3パットまでOK" in h["plan"] for h in c["holes"]))
     check("OB率 30%以上のホールのティーは UT", all(h["club"] in ("4U", "5U") for h in c["holes"] if int(re.search(r"OB率 (\d+)%", h["risk"]).group(1)) >= 30))
     a.js("()=>{setCourse('adoniso');render()}")
-    check("ホール画面に目標（1番は 6・ダブルボギー）", "6（ダブルボギー）：" in a.text("#app") and "OB率 7%" in a.text("#app"), a.text("#app")[:400])
+    check("ホール画面に目標（1番はマイパー 5・上限 6）", "マイパー 5（ボギー）・上限 6（ダブルボギー）：" in a.text("#app") and "OB率 7%" in a.text("#app"), a.text("#app")[:400])
     check("座標の無いコースでもエラーにならない（図は出さない）", a.errors == [], a.errors)
     a.tab("advice")
     a.tap('[data-adv="plan"]')
     rows = a.js("()=>[...document.querySelectorAll('#app table.swt tr')].map(r=>[...r.children].map(c=>c.textContent).join('|'))")
-    check("スコア計画の表：18ホール＋前半・後半・合計、合計 109", len(rows) == 22 and rows[-1] == "合計（パー72）|109" and rows[10] == "前半（パー36）|54" and "合計 109" in a.text("#app"), rows)
+    check("スコア計画の表：18ホール＋前半・後半・合計。マイパー 90・上限 108", len(rows) == 22 and rows[-1] == "合計（パー72）|90|108" and rows[10] == "前半（パー36）|45|54"
+          and rows[0].endswith("マイパー|上限") and rows[1].endswith("|5|6") and "マイパー 90・上限 108" in a.text("#app"), rows)
     check("スコア計画の画面がスマホの幅に収まる", a.width_ok())
     a.js("()=>{setCourse('tamagawa');render()}")
     a.tab("advice")
