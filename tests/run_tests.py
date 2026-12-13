@@ -1572,7 +1572,7 @@ def prep_v59(b, base):
 
 @test
 def plan_v49(b, base):
-    """v49：アドニス小川CC（12/22）のスコア計画、レッスンの「次に意識すること」のまとめ、11/22 は大島コーチ"""
+    """v49：アドニス小川CC（12/22）のスコア計画、レッスンの「次に意識すること」のまとめ、11/22 は大塩コーチ（v63：12/13 の本人の訂正。前は大島コーチ）"""
     a = App(b, base).open()
     c = a.js("COURSES.find(c=>c.id==='adoniso')")
     check("アドニス小川CC：18ホール・パー72・レギュラー 6,010Y（OUT 3,013・IN 2,997）",
@@ -1599,7 +1599,7 @@ def plan_v49(b, base):
     a.tap('[data-coach="lesson"]')
     t = a.text("#app")
     check("レッスン：全部の「次に意識すること」を1枚に（新しい順）", "次に意識すること（全9回・新しい順）" in t and t.find("12/6（日）") < t.find("10/25（日）"), t[:300])
-    check("11/22 は大島コーチ", "11/22（日）　WeGolf・大島コーチ（今村コーチの代わり）" in t)
+    check("11/22 は大塩コーチ（v63）", "11/22（日）　WeGolf・大塩コーチ（今村コーチの代わり）" in t and "大島" not in t)
     check("エラーなし", a.errors == [], a.errors)
     a.close()
 
@@ -1703,7 +1703,7 @@ def lessons(b, base):
     a.tap('[data-coach="lesson"]')
     t = a.text("#app")
     heads = a.js("[...document.querySelectorAll('.lesson summary')].map(e=>e.textContent)")
-    check("レッスンが新しい順（12/13 → 12/6 → 11/29 → 11/23 → 11/22 → 11/15 → 11/08 → 11/01 → 10/25）", [h.split("　")[0] for h in heads] == ["12/13（日）", "12/6（日）", "11/29（日）", "11/23（月）", "11/22（日）", "11/15（日）", "11/8（日）", "11/1（日）", "10/25（日）"] and "大塩コーチ" in heads[0] and "今村コーチ" in heads[1] and "大島コーチ" in heads[4] and "体験" in heads[8], heads)
+    check("レッスンが新しい順（12/13 → 12/6 → 11/29 → 11/23 → 11/22 → 11/15 → 11/08 → 11/01 → 10/25）", [h.split("　")[0] for h in heads] == ["12/13（日）", "12/6（日）", "11/29（日）", "11/23（月）", "11/22（日）", "11/15（日）", "11/8（日）", "11/1（日）", "10/25（日）"] and "大塩コーチ" in heads[0] and "今村コーチ" in heads[1] and "大塩コーチ" in heads[4] and "体験" in heads[8] and "大塩コーチ" in heads[8] and not any("大島" in h for h in heads), heads)
     check("前書き：全9回・まとめは「基本」", "全9回分" in t and "「基本」です" in t, t[:300])
     check("いちばん新しいレッスン（12/13）だけ開いている", a.js("[...document.querySelectorAll('.lesson details')].map(d=>d.open).join(',')") == "true,false,false,false,false,false,false,false,false")
     check("12/13：次に意識すること（リズム・左右対称・最下点）とレッスンカルテが開いて見える", "無理にでもかなりゆっくり振る" in t and "レッスンカルテ" in t, t[:300])
