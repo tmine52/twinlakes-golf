@@ -75,7 +75,7 @@ TA_MID1 = (36.0199, 139.2896)   # 玉川 1番の途中
 TA_G1 = (36.0217, 139.28869)    # 玉川 1番グリーン
 TA_T9 = (36.01848, 139.29295)   # 玉川 9番ティー
 
-DEF_CLUBS = [("1W", 180), ("3W", 150), ("5W", 150), ("4U", 175), ("5U", 155), ("6I", 160),
+DEF_CLUBS = [("1W", 185), ("3W", 185), ("5W", 175), ("4U", 175), ("5U", 155), ("6I", 160),
              ("7I", 145), ("8I", 120), ("9I", 105), ("PW", 100), ("AW", 90), ("SW", 60)]
 # 世代2（v33 まで）の既定値。番手の世代の引き上げのテストで使う
 DEF_CLUBS_CV2 = [("1W", 180), ("3W", 150), ("5W", 150), ("4U", 160), ("5U", 140), ("6I", 130),
@@ -541,7 +541,7 @@ def plan_and_unfinished(b, base):
                                                    "rem": 302, "putts": 0, "green": False, "arr": 1}})
     a.seed(st)
     check("途中の記録が残る", a.text(".rem") == "302Y")
-    check("302Yは2回の計画（5U 155Y＋5W 150Y。v34 の距離）", "計画：5U → 5W（2回" in a.sug(), a.sug())
+    check("302Yは2回の計画（v66：5W が 175Y になったので 5U 155Y を2回）", "計画：5U → 5U（2回" in a.sug(), a.sug())
     st["holes"]["7"]["rem"] = 214
     a.seed(st)
     check("214Yは2回の計画", "（2回でグリーンへ）" in a.sug(), a.sug())
@@ -750,7 +750,7 @@ def tamagawa_round(b, base):
     a.ctx.set_geolocation({"latitude": TA_T9[0], "longitude": TA_T9[1], "accuracy": 6})
     a.g.select_option("#pick", "9")
     a.wait(1500)
-    check("9番は池越え：届く番手が無いときの案内", a.text(".sug .c") == "4U" and "届く番手がありません" in a.text(".sug .n")
+    check("9番は池越え：届く番手が無いときの案内（v66：いちばん飛ぶのは 3W 185Y）", a.text(".sug .c") == "3W" and "届く番手がありません" in a.text(".sug .n")
           and "池を確実に" in a.text(".sug .n"), a.text(".rem") + " " + a.sug())
     a.tab("coach")
     t = a.text("#app")
@@ -1055,10 +1055,10 @@ def club_gen3(b, base):
     d2 = lambda n: a.js("R.clubs.find(c=>c.name==='" + n + "').half")
     check("4U・6I・7I が新しい距離になる", d("4U") == 175 and d("6I") == 160 and d("7I") == 145)
     check("同じ値だった 5U は 155 のまま", d("5U") == 155)
-    check("本人が直した 8I（115）と、ほかの番手は変わらない",
-          d("8I") == 115 and d("1W") == 180 and d("SW") == 60 and d("5W") == 150)
+    check("本人が直した 8I（115）と、ほかの番手は変わらない（1W・3W・5W は v66 の世代6で 185・185・175）",
+          d("8I") == 115 and d("1W") == 185 and d("SW") == 60 and d("5W") == 175 and d("3W") == 185)
     check("v34 を飛ばした端末（世代2）でも AW が 90 になる", d("AW") == 90)
-    check("世代が 5 になり、保存される", a.js("R.cv") == 5 and a.js("JSON.parse(localStorage.getItem(SK)).cv") == 5
+    check("世代が 6 になり、保存される", a.js("R.cv") == 6 and a.js("JSON.parse(localStorage.getItem(SK)).cv") == 6
           and a.js("JSON.parse(localStorage.getItem(SK)).clubs.find(c=>c.name==='7I').dist") == 145)
     st = a.text("#status")
     check("変えた番手だけを知らせる（距離は4U・6I・7I・AW、ハーフは 11/25 の値）", "11/21の練習・11/25の練習" in st and "7I 130→145Y" in st and "4U 160→175Y" in st
@@ -1074,7 +1074,7 @@ def club_gen3(b, base):
     old = App(b, base).open()
     old.seed(phone_state(cv=1, clubs=[{"name": "7I", "dist": 99}]))
     check("もっと古い世代の端末は、最初の値（新しい既定値）に戻す",
-          old.js("R.clubs.length") == 12 and old.js("R.clubs.find(c=>c.name==='7I').dist") == 145 and old.js("R.clubs.find(c=>c.name==='AW').dist") == 90 and old.js("R.clubs.find(c=>c.name==='7I').half") == 120 and old.js("R.cv") == 5)
+          old.js("R.clubs.length") == 12 and old.js("R.clubs.find(c=>c.name==='7I').dist") == 145 and old.js("R.clubs.find(c=>c.name==='AW').dist") == 90 and old.js("R.clubs.find(c=>c.name==='7I').half") == 120 and old.js("R.cv") == 6 and old.js("R.clubs.find(c=>c.name==='3W').dist") == 185)
     old.close()
     c3 = [{"name": n, "dist": d} for n, d in DEF_CLUBS]
     for c in c3:
@@ -1087,7 +1087,7 @@ def club_gen3(b, base):
     st3 = g3.text("#status")
     check("v34 を開いた端末（世代3）は距離は AW だけ変わり、直した 7I（140）は残る。ハーフは入る",
           g3.js("R.clubs.find(c=>c.name==='AW').dist") == 90 and g3.js("R.clubs.find(c=>c.name==='7I').dist") == 140
-          and g3.js("R.cv") == 5 and "AW 85→90Y" in st3 and "7I 140→" not in st3 and "7I ハーフ 125→120Y" in st3, st3)
+          and g3.js("R.cv") == 6 and "AW 85→90Y" in st3 and "7I 140→" not in st3 and "7I ハーフ 125→120Y" in st3, st3)
     g3.close()
 
 
@@ -1103,14 +1103,14 @@ def club_log(b, base):
     a.tab("clubs")
     card = a.text("#clublog")
     row = lambda c: a.js("c=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent===c);return e?e.innerText.replace(/\\n/g,' '):''}", c)
-    check("カードが出て、練習13日分・1066球とコースの実測3球をためている（v60：12/11 の17球）",
-          "練習 13回・1066球" in card and "コース 1回のGPSの実測 3球" in card, card[:120])
+    check("カードが出て、練習14日分・1101球とコースの実測3球をためている（v66：12/15 の35球）",
+          "練習 14回・1101球" in card and "コース 1回のGPSの実測 3球" in card, card[:120])
     r6 = row("6I")
     check("6I：練習152球・当たり 107/147球（11/7 からの分。v46 から飛ばずもミス）・コースの実測2球",
           "練習 152球" in r6 and "当たり 107/147球＝73%" in r6 and "コースの実測 2球（真ん中 156Y）" in r6, r6)
     check("6I：新しいフルスイング（12/1 の2球）の真ん中と幅、11/6 からの伸び",
           "12/1・2球）：真ん中 163Y" in r6 and "162〜164Y" in r6 and "11/6（3球）の 136Y から +27Y" in r6, r6)
-    check("1W：練習97球（ミス20球）・コースの実測1球・12/1 のフルと 12/11 のハーフ", "練習 97球（当たり 77/97球＝79%）・コースの実測 1球（真ん中 240Y）" in row("1W") and "フルスイング（12/1・4球）：真ん中 166Y" in row("1W") and "ハーフ（12/11・1球）：真ん中 137Y" in row("1W"), row("1W"))
+    check("1W：練習113球（ミス22球）・コースの実測1球・12/1 のフルと 12/15 のハーフ", "練習 113球（当たり 91/113球＝81%）・コースの実測 1球（真ん中 240Y）" in row("1W") and "フルスイング（12/1・4球）：真ん中 166Y" in row("1W") and "ハーフ（12/15・2球）：真ん中 149Y" in row("1W"), row("1W"))
     check("SW：ありえない実測（残り26Yで68Y）は入れない", "コースの実測" not in row("SW"), row("SW"))
     check("番手ごとに伸びの図がある", a.count("#clublog svg.trend") == a.count("#clublog .cl") == 12)
     check("6I：12/11 のハーフの真ん中と幅、設定のハーフ", "いちばん新しいハーフ（12/11・3球）：真ん中 130Y" in r6 and "115〜137Y" in r6 and ("設定のハーフ " + str(a.js("halfOf(R.clubs.find(c=>c.name==='6I'))")) + "Y") in r6, r6)
@@ -1121,7 +1121,7 @@ def club_log(b, base):
     check("6I の表：腰高・ハーフ・スリークォーター・フル・その他の球数・ミス率・合計の真ん中", t6 == ["振り|球|ミス率|内訳|真ん中", "腰高|7|1/7＝14%|ミスショット1（曲がり3）|103Y", "ハーフ|56|14/56＝25%|ダフり7・ミスショット4・飛ばず2・トップ1（曲がり11）|129Y", "スリークォーター|33|11/33＝33%|ダフり8・飛ばず2・ミスショット1（曲がり11）|149Y", "フル|27|7/23＝30%|ミスショット5・飛ばず3|161Y", "その他|29|7/28＝25%|ミスショット3・ダフり3・OB1（曲がり6）|128Y"], t6)
     sm = a.js("()=>[...document.querySelectorAll('#missum table.swt tr')].map(r=>(r.className==='sum'?'*':'')+[...r.children].map(c=>c.textContent).join('|'))")
     check("ミス率の一覧：4U 29%・6I 27%・3W 26% が太字（10球以上で高い3本。v46 から飛ばずも入る。v60 で 12/11 を足して 8I が外れ 6I が入った）", any(x.startswith("8I|24/93＝26%|") for x in sm) and any(x.startswith("*4U|17/58＝29%") for x in sm) and any(x.startswith("*6I|40/147＝27%|") and "飛ばず6" in x for x in sm), sm)
-    check("ミス率の一覧：太字は 3W・4U・6I の3本", sorted(x.split("|")[0] for x in sm if x.startswith("*")) == ["*3W", "*4U", "*6I"] and any(x.startswith("全体|") and "/1027＝21%" in x for x in sm), sm)
+    check("ミス率の一覧：太字は 3W・4U・6I の3本", sorted(x.split("|")[0] for x in sm if x.startswith("*")) == ["*3W", "*4U", "*6I"] and any(x.startswith("全体|") and "/1062＝21%" in x for x in sm), sm)
     pr = a.text("#prounds")
     check("練習ラウンド：12/4 の9ホール 61（+25）・ホールごとの打数・OB の数", "9ホール 61（+25）" in pr and "練習の記録の OB は 8球" in pr and a.js("[...document.querySelectorAll('#prounds table.prd tr.sum td')].map(e=>e.textContent).join(',')") == "打数,8,8,3,6,8,8,8,4,8,61", pr[:300])
     check("実力指数：12/4 のフェアウェイキープ Lv.2（同年齢平均 Lv.4）と 12/3 の安着率", "フェアウェイキープ Lv.2（同年齢平均 Lv.4）" in pr and "16のターゲット安着率 7% → 16%" in pr, pr)
@@ -1287,12 +1287,12 @@ def practice_v45(b, base):
     n = a.js("PRACTICE.reduce((t,p)=>t+Object.values(p.s).flat().filter(x=>x.length>4).length,0)")
     check("練習ラウンド・実力テスト・ニアピンの印は 148球（12/1 23・12/3 21・12/4 29・12/5 19・12/7 25・12/8 22・12/9 9）", n == 148 and a.js("clubShots().filter(x=>x.rd&&x.d==='2026-12-04').length") == 29, n)
     check("12/4 で録音からホールが分かった球（3〜5番）", a.js("clubShots().filter(x=>x.rd&&x.hole>0).map(x=>x.hole+x.c).sort().join()") == "36I,3AW,47I,47I,47I,4SW,56I,56I,56I")
-    check("OB 15球のうち12球が練習ラウンド、3球は 11/28 の 1W（振りを言っていない打ち分け）", a.js("clubShots().filter(x=>x.k==='練習'&&x.known&&x.mk==='ob'&&!x.rd).map(x=>x.d+x.c).join()") == "2026-11-281W,2026-11-281W,2026-11-281W"
-          and a.js("clubShots().filter(x=>x.k==='練習'&&x.known&&x.mk==='ob').length") == 15)
+    check("OB 16球のうち12球が練習ラウンド、3球は 11/28 の 1W（振りを言っていない打ち分け）、1球は 12/15 の 1W", a.js("clubShots().filter(x=>x.k==='練習'&&x.known&&x.mk==='ob'&&!x.rd).map(x=>x.d+x.c).join()") == "2026-11-281W,2026-11-281W,2026-11-281W,2026-12-151W"
+          and a.js("clubShots().filter(x=>x.k==='練習'&&x.known&&x.mk==='ob').length") == 16)
     a.tab("clubs")
     sc = a.js("()=>[...document.querySelectorAll('#clublog table.swt')].filter(t=>t.closest('div').previousElementSibling&&t.closest('div').previousElementSibling.previousElementSibling&&t.closest('div').previousElementSibling.previousElementSibling.id==='scene')[0]")
     rows = a.js("()=>{const h=document.getElementById('scene');let e=h.nextElementSibling.nextElementSibling;return [...e.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.textContent).join('|'))}")
-    check("場面別のミス率：打ち分け 20%（OB 3）、練習ラウンド 26%（OB 11）、12/4 は 52%、12/7 は 24%、12/8 は 36%", "\u300012/8|22|8/22＝36%|0" in rows and "\u300012/9|9|1/9＝11%|1" in rows and rows[:3] == ["場面|球|ミス率|OB", "打ち分け|879|183/879＝21%|3", "練習ラウンド|148|37/148＝25%|12"]
+    check("場面別のミス率：打ち分け 20%（OB 3）、練習ラウンド 26%（OB 11）、12/4 は 52%、12/7 は 24%、12/8 は 36%", "\u300012/8|22|8/22＝36%|0" in rows and "\u300012/9|9|1/9＝11%|1" in rows and rows[:3] == ["場面|球|ミス率|OB", "打ち分け|914|191/914＝21%|4", "練習ラウンド|148|37/148＝25%|12"]
           and rows[5] == "\u300012/4|29|15/29＝52%|8" and "\u300012/7|25|6/25＝24%|1" in rows, rows)
     check("場面の説明の日付は記録から作る（12/9 も入る）", "ニアピン練習（12/1・12/3・12/4・12/5・12/7・12/8・12/9。" in a.text("#app"), a.text("#app")[:100])
     check("練習ラウンドのカードに、その日の練習ラウンドの球", "うち練習ラウンドの球 29球" in a.text("#prounds"), a.text("#prounds")[:200])
@@ -1328,11 +1328,12 @@ def trend_v46(b, base):
     a.tab("clubs")
     rows = a.js("()=>{const h=document.getElementById('trend');return [...h.nextElementSibling.nextElementSibling.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.innerText.replace(/\\n/,' ')).join('|'))}")
     check("傾向の表：日ごとに球数・ミス率・ダフり・トップ・ミスショット・飛ばず・OB と「◯球に1回」", rows[0] == "日|球|ミス率|ダフり|トップ|ミスショット|飛ばず|OB"
-          and rows[-6] == "12/5|125|20%|16 8球に1回|4 31球に1回|3 42球に1回|2 63球に1回|0"
-          and rows[-5] == "12/7|92|21%|7 13球に1回|3 31球に1回|5 18球に1回|2 46球に1回|1 92球に1回"
-          and rows[-4] == "12/8|98|28%|12 8球に1回|0|12 8球に1回|3 33球に1回|0"
-          and rows[-3] == "12/9|95|23%|13 7球に1回|7 14球に1回|0|1 95球に1回|1 95球に1回"
-          and rows[-2] == "12/11|17|41%|3 6球に1回|0|2 9球に1回|2 9球に1回|0" and rows[-1].startswith("全体|1027|21%|"), rows)
+          and rows[-7] == "12/5|125|20%|16 8球に1回|4 31球に1回|3 42球に1回|2 63球に1回|0"
+          and rows[-6] == "12/7|92|21%|7 13球に1回|3 31球に1回|5 18球に1回|2 46球に1回|1 92球に1回"
+          and rows[-5] == "12/8|98|28%|12 8球に1回|0|12 8球に1回|3 33球に1回|0"
+          and rows[-4] == "12/9|95|23%|13 7球に1回|7 14球に1回|0|1 95球に1回|1 95球に1回"
+          and rows[-3] == "12/11|17|41%|3 6球に1回|0|2 9球に1回|2 9球に1回|0"
+          and rows[-2] == "12/15|35|23%|3 12球に1回|0|3 12球に1回|1 35球に1回|1 35球に1回" and rows[-1].startswith("全体|1062|21%|"), rows)
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
     check("エラーなし", a.errors == [], a.errors)
     a.close()
@@ -1998,6 +1999,34 @@ def _shot(h, c, dist=None, r="ok", lie="fw"):
 
 
 @test
+def practice_v66(b, base):
+    """v66：12/15 の練習（ウッド系 35球）と、1W・3W・5W の距離を全部の練習のスリークォーターの真ん中に（本人 12/16「距離もちゃんと反映して」）"""
+    a = App(b, base).open()
+    p = a.js("PRACTICE.find(p=>p.d==='2026-12-15')")
+    n = {k: len(v) for k, v in p["s"].items()}
+    check("12/15：9I 5・1W 16・3W 9・5W 5（35球）", n == {"9I": 5, "1W": 16, "3W": 9, "5W": 5}, n)
+    check("最後の 1W「スライスのめちゃめちゃOB 171の182」は OB、途中の「OBにならなかったけどドスライス」はスライス",
+          [171, 182, "ob", "q"] in p["s"]["1W"] and [154, 163, "s", "q"] in p["s"]["1W"])
+    check("3W「171の191…ごめんなさい、161の179」は1球（161/179）", [161, 179, 0, "q"] in p["s"]["3W"] and not any(x[1] == 191 and x[0] == 171 for x in p["s"]["3W"]))
+    check("5W「ダフって191の111」はキャリー不明・合計111 のダフり", [None, 111, "d", "q"] in p["s"]["5W"])
+    check("1W の 90/120 は言っていなくても飛ばず", a.js("clubShots().find(x=>x.d==='2026-12-15'&&x.c==='1W'&&x.tot===120).mk") == "sh")
+    med = lambda c: a.js("c=>{const v=clubShots().filter(x=>x.c===c&&x.sw==='q'&&x.k==='練習'&&!x.mk&&x.tot).map(x=>x.tot).sort((a,b)=>a-b);return v.length%2?v[v.length>>1]:(v[v.length/2-1]+v[v.length/2])/2}", c)
+    check("全部の練習のスリークォーターの真ん中：1W 185・3W 186・5W 177", (med("1W"), med("3W"), med("5W")) == (185, 186, 177), (med("1W"), med("3W"), med("5W")))
+    d = lambda c: a.js("R.clubs.find(c=>c.name==='" + c + "').dist")
+    check("新しい端末の距離：1W 185・3W 185・5W 175（ほかは前のまま）", (d("1W"), d("3W"), d("5W"), d("4U"), d("9I")) == (185, 185, 175, 175, 105))
+    a.close()
+    g = App(b, base).open()
+    g.seed(phone_state(cv=5, clubs=[{"name": n, "dist": v} for n, v in DEF_CLUBS_CV2]))
+    st = g.text("#status")
+    check("v65 までの端末（世代5）は 1W・3W・5W だけ変わり、知らせる", "12/15までの練習" in st and "1W 180→185Y" in st and "3W 150→185Y" in st and "5W 150→175Y" in st
+          and g.js("R.clubs.find(c=>c.name==='4U').dist") == 160 and g.js("R.cv") == 6, st)
+    g.tab("clubs")
+    check("3W の番手別アドバイスに 12/15 の気づき", "左足が止まっていた球はナイスショット" in g.js("ADV['3W'][1]"))
+    check("エラーなし", a.errors == [] and g.errors == [], a.errors + g.errors)
+    g.close()
+
+
+@test
 def distance_proposals(b, base):
     """実測から番手の距離の見直し案を出し、押した番手だけ変えること"""
     shots = [_shot(i + 1, "7I", d) for i, d in enumerate([118, 131, 105, 120, 119])]          # 中央値119 → 120Y
@@ -2008,7 +2037,7 @@ def distance_proposals(b, base):
     shots += [_shot(i + 1, "1W", d) for i, d in enumerate([150, 160, 155, 300])]               # 中央値157.5→158→160Y
     a = App(b, base).open()
     a.seed(phone_state(holes={}, cur=1, rid=None, hist=[_hist("10", "2026-11-07", "ツインレイクスCC", 140, shots)]))
-    check("見直し案の中身", a.js("distProposals().map(p=>[p.name,p.n,p.med,p.from,p.to])") == [["1W", 4, 158, 180, 160], ["7I", 5, 119, 145, 120]],
+    check("見直し案の中身", a.js("distProposals().map(p=>[p.name,p.n,p.med,p.from,p.to])") == [["1W", 4, 158, 185, 160], ["7I", 5, 119, 145, 120]],
           a.js("JSON.stringify(distProposals())"))
     a.tab("score")
     check("スコア画面に「見直し案が2件」", "見直し案が2件" in a.text("#prophint"))
@@ -2018,7 +2047,7 @@ def distance_proposals(b, base):
     check("設定画面に案を出す", "7I：実測の中央値 119Y（5回・105〜131Y）。今の設定は 145Y" in card.replace("\n", "") and a.text('[data-prop="7I"]') == "120Yにする", card)
     a.shot("proposals", full=True)
     a.tap('[data-prop="7I"]')
-    check("押した番手だけ変わる", a.js("R.clubs.find(c=>c.name==='7I').dist") == 120 and a.js("R.clubs.find(c=>c.name==='1W').dist") == 180
+    check("押した番手だけ変わる", a.js("R.clubs.find(c=>c.name==='7I').dist") == 120 and a.js("R.clubs.find(c=>c.name==='1W').dist") == 185
           and "7Iを120Yにしました（前は145Y）" in a.status() and a.count('[data-prop="7I"]') == 0 and a.count('[data-prop="1W"]') == 1, a.status())
     a.reload()
     check("変えた距離は保存される", a.js("R.clubs.find(c=>c.name==='7I').dist") == 120)
@@ -2201,7 +2230,7 @@ def result_text_for_dojo(b, base):
     check("ホールの表", L[3] == "H,Par,打数,ショット,パット,バンカー,空振り,OB池" and L[4] == "1,5,7,5,2,1,1,1", L[3:5])
     i = L.index("[ショット]")
     check("ショットの表（空振りは入れない。v44 から末尾に振りの大きさ）", L[i + 1] == "ホール,番手,結果,残り,球の場所,方向,当たり,実測Y,振り" and L[i + 2:] ==
-          ["1,1W,普通,516,FW,,,,スリークォーター", "1,SW,普通,336,バンカー,,,,スリークォーター", "1,AW,OB,306,FW,,,,スリークォーター"], L[i + 1:])
+          ["1,1W,普通,516,FW,,,,スリークォーター", "1,SW,普通,331,バンカー,,,,スリークォーター", "1,AW,OB,301,FW,,,,スリークォーター"], L[i + 1:])
     a.tap("[data-hsave]", wait=80)
     check("履歴の日付もラウンドの日", a.js("R.hist[0].date") == "2026-11-21" and a.js("R.hist[0].rows[0]") ==
           {"n": 1, "p": 5, "s": 7, "sh": 5, "pt": 2, "bk": 1, "ms": 1, "ob": 1} and a.js("R.hist[0].teeName") == "White", a.js("JSON.stringify(R.hist[0].rows)"))
