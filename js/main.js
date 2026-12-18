@@ -540,6 +540,13 @@ const ON_CLICK = {
     render();
     say("番手の勧めを、" + SWING[a.swing] + "の距離にしました。", 2500);
   },
+  // v67：番手の選び方（合計で選ぶ／キャリーで選ぶ）
+  pick(a) {
+    R.pick = a.pick;
+    save();
+    render();
+    say("番手を、" + (a.pick === "c" ? "キャリー" : "合計（キャリー＋ラン）") + "で選ぶようにしました。", 2500);
+  },
   shotsw(a) {
     editSwing(a.shotsw);
   },

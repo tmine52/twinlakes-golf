@@ -536,23 +536,27 @@ function coachView() {
 function swingDists(c) {
   const wr = waistKind(c) === "rec" ? waistRec(c.name) : null,
     hk = !(c.half > 0),
-    item = (nm, y, mark) =>
-      '<span style="white-space:nowrap;margin-right:12px">' +
+    item = (nm, y, mark, sw) =>
+      '<span style="display:inline-block;white-space:nowrap;margin-right:12px;vertical-align:top">' +
       nm +
       " <b>" +
       y +
       "Y</b>" +
       (mark === true ? "（仮）" : mark || "") +
-      "</span>";
+      // v67：その下にキャリー（小さく）
+      '<small class="cy" style="display:block;font-size:12px;color:var(--muted)">キャリー 約' +
+      carryOf(c, sw) +
+      "Y</small></span>";
   return (
     '<div class="swd" style="font-size:15px;margin:2px 0 6px">' +
     item(
       "腰高",
       waistOf(c),
       wr ? "（練習" + wr.n + "球）" : waistKind(c) === "est" ? "（推定）" : waistKind(c) === "kari",
+      "w",
     ) +
-    item("ハーフ", halfOf(c), hk) +
-    item("スリークォーター", c.dist, false) +
+    item("ハーフ", halfOf(c), hk, "h") +
+    item("スリークォーター", c.dist, false, "f") +
     "</div>"
   );
 }

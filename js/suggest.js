@@ -32,6 +32,39 @@ function eff(c, h) {
   return f === 1 ? cd(c) : Math.round((cd(c) * f) / 5) * 5;
 }
 
+/** v67：番手を選ぶときの距離（「キャリーで選ぶ」ならキャリー、ふだんは合計）。浅いラフは1割引 */
+function pickDist(c, h) {
+  const k = lieOf(h),
+    f = k === "light" ? 0.9 : 1;
+  return R.pick === "c" ? Math.round((cy(c) * f) / 5) * 5 : eff(c, h);
+}
+
+/** v67：提案に距離（合計・キャリー）と、転がりが要るときの知らせを付ける */
+function withCarry(s, c, h, r) {
+  if (!c) return s;
+  const k = lieOf(h),
+    f = k === "light" ? 0.9 : 1;
+  s.y = eff(c, h);
+  s.cy = Math.round((cy(c) * f) / 5) * 5;
+  if (r == null || R.pick === "c") return s;
+  const need = r - s.cy;
+  if (need >= CARRY_NEED && s.y >= r) {
+    const alt = byDist().find(
+      (x) => !/1W|3W/.test(x.name) && !ng(x, h) && Math.round((cy(x) * f) / 5) * 5 >= r,
+    );
+    s.w =
+      "キャリーは約" +
+      s.cy +
+      "Yで、約" +
+      need +
+      "Y転がって届く計算です。転がらないとき（上り・濡れた芝・手前にバンカーや池）は" +
+      (alt
+        ? "、" + alt.name + "（キャリー約" + Math.round((cy(alt) * f) / 5) * 5 + "Y）。"
+        : "、キャリーで届く番手はありません。手前から寄せる考えで。");
+  }
+  return s;
+}
+
 /** 長い残り距離を、どの番手で何回に分けて運ぶかの計画 */
 function planFw(r, l) {
   const a = l.filter((c) => !/1W|3W/.test(c.name));
@@ -77,6 +110,17 @@ function suggest(n) {
 
 /** 提案の本体。{c: 大きく出す番手, n: 説明, rec: 番手ボタンに印を付ける番手} */
 function suggest0(n) {
+  const s = suggest1(n),
+    h = H(n),
+    d = D[n - 1],
+    r = rem(n) + (d.plus && !h.green && atTee(n) ? d.plus : 0),
+    c = s.dc ? R.clubs.find((x) => x.name === s.dc) : null;
+  // v67：番手が1本に決まった提案に、合計とキャリーを付ける（ティーの 1W・決まった番手は、転がりの知らせなし）
+  return c ? withCarry(s, c, h, s.tee ? null : r) : s;
+}
+
+/** 提案の本体（v67 までの suggest0）。dc＝距離を出す番手、tee＝ティーの決まった番手 */
+function suggest1(n) {
   const h = H(n),
     d = D[n - 1],
     r = rem(n) + (d.plus && !h.green && atTee(n) ? d.plus : 0);
@@ -86,9 +130,11 @@ function suggest0(n) {
       c: d.club,
       n: (d.aim || "") + (R.tee === CO.base ? "" : " ※攻略文は" + TN[CO.base] + "基準です。"),
       rec: d.club,
+      dc: d.club,
+      tee: true,
     };
   if (atTee(n) && !d.club && d.p >= 4 && R.clubs.some((c) => c.name === "1W"))
-    return { c: "1W", n: d.aim ? "" : "フェアウェイの広いほうへ。曲げないことを優先します。", rec: "1W" };
+    return { c: "1W", n: d.aim ? "" : "フェアウェイの広いほうへ。曲げないことを優先します。", rec: "1W", dc: "1W", tee: true };
   const l = byDist();
   if (!l.length) return { c: "番手を登録", n: "「番手の距離」で登録してください。", rec: null };
   const k = lieOf(h);
@@ -98,12 +144,13 @@ function suggest0(n) {
   if (r <= 30) return { c: "SWかAWで寄せる", n: "グリーン中央へ。ピンは狙いません。", rec: "SW" };
   if (k === "light") {
     const a = l.filter((c) => !ng(c, h)),
-      fit = a.find((c) => eff(c, h) >= r);
+      fit = a.find((c) => pickDist(c, h) >= r);
     if (fit)
       return {
         c: fit.name,
         n: "ラフのため目安" + eff(fit, h) + "Y。短く持って、コンパクトに振ります。",
         rec: fit.name,
+        dc: fit.name,
       };
     const u = a.find((c) => c.name === "7I") || a[a.length - 1];
     return {
@@ -113,9 +160,14 @@ function suggest0(n) {
       rec: "7I",
     };
   }
-  const fit = l.find((c) => cd(c) >= r && !/1W|3W/.test(c.name));
+  const fit = l.find((c) => pickDist(c, h) >= r && !/1W|3W/.test(c.name));
   if (fit)
-    return { c: fit.name, n: "目安" + cd(fit) + "Y。池とバンカーを避ける番手を優先します。", rec: fit.name };
+    return {
+      c: fit.name,
+      n: "目安" + cd(fit) + "Y。池とバンカーを避ける番手を優先します。",
+      rec: fit.name,
+      dc: fit.name,
+    };
   if (d.p === 3 && atTee(n)) {
     const u3 = l.filter((c) => c.name !== "1W").pop();
     if (u3)
@@ -123,6 +175,7 @@ function suggest0(n) {
         c: u3.name,
         n: "届く番手がありません。いちばん飛ぶ番手で、危険の少ない側を狙います。",
         rec: u3.name,
+        dc: u3.name,
       };
   }
   const pl = planFw(r, l),
@@ -137,6 +190,8 @@ function suggest0(n) {
       Math.max(0, r - cd(u)) +
       "Y。曲げないことを優先します。",
     rec: u.name,
+    dc: u.name,
+    tee: true, // 運ぶ打は転がりの知らせを出さない（グリーンまで届かせる打ではないため）
   };
 }
 

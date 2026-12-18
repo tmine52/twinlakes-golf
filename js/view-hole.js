@@ -122,7 +122,17 @@ function suggestCard(n, h) {
     swingRow(n, h) +
     '<div class="t">次の番手</div><div class="c">' +
     esc(s.c) +
-    '</div><div class="n">' +
+    "</div>" +
+    // v67：合計（キャリー＋ラン）を大きく、その下にキャリーを小さく（本人 12/18）
+    (s.y
+      ? '<div id="sugdst" style="margin:-2px 0 4px;line-height:1.15"><span style="font-size:26px;font-weight:800">' +
+        s.y +
+        'Y</span><span class="note" style="display:block;font-size:13px;margin:0">キャリー 約' +
+        s.cy +
+        "Y</span></div>"
+      : "") +
+    (s.w ? '<div class="n" id="sugcarry" style="margin:0 0 4px;font-weight:700">' + esc(s.w) + "</div>" : "") +
+    '<div class="n">' +
     esc(s.n) +
     "</div>" +
     (tip ? '<div class="n" style="margin-top:4px;font-weight:700">' + esc(tip) + "</div>" : "") +
@@ -141,12 +151,16 @@ function swingRow(n, h) {
   const big = bigSwings();
   return (
     choiceRow(SWING, "swing", R.swing, 34, "0 0 4px") +
+    choiceRow(PICK, "pick", R.pick, 30, "0 0 4px") + // v67：合計で選ぶ／キャリーで選ぶ
     '<div class="note" style="margin:0 0 6px">' +
     (R.swing === "h"
       ? "ハーフスイングの距離で勧めています。距離がほしいときは、番手を1つ上げます。"
       : R.swing === "w"
         ? "腰高スイングの距離で勧めています。グリーンまわりや、傾斜・林からの短い距離に。"
         : "スリークォーターの距離で勧めています。コーチ：ラウンドはハーフが基本、大きく振るのは1日3〜4回。") +
+    (R.pick === "c"
+      ? "キャリーで選んでいます（転がりを当てにしません。上り・濡れた芝・手前にバンカーや池があるときに）。"
+      : "") +
     '<div id="bigsw" style="margin-top:2px;font-weight:700' +
     (big >= 4 ? ";color:var(--danger)" : "") +
     '">今日の大振り（スリークォーター）：' +

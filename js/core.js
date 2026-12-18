@@ -67,6 +67,7 @@ let R = {
   tee: "w", // 使うティー
   holes: {}, // ホールごとの記録
   clubs: defClubs(), // 番手と計画の距離（dist：スリークォーター、half：ハーフ、waist：腰高。無ければ目安か割合）
+  pick: "t", // v67：番手の選び方（"t" 合計＝キャリー＋ランで選ぶ／"c" キャリーで選ぶ）。本人 12/18
   swing: "f", // 番手の勧めに使うスイング（"f" スリークォーター／"h" ハーフ／"w" 腰高）。v36 から（w は v43 から）
   gl: {}, // 覚えたゴルフ用語（{用語: 1}）。v37 から
   gps: false,
@@ -179,6 +180,37 @@ function waistMark(c) {
   return { in: "（入力）", rec: "（記録）", est: "（推定）", kari: "（仮）" }[waistKind(c)];
 }
 
+/* ---- v67：キャリー（ボールが落ちるまでの距離） ----
+ * 本人 12/18「合計（キャリー＋ラン）を大きく、その下に小さくキャリーも。転がりで届く想定だと、転がらないときに届かない。
+ * そこを考えた番手選びを」。設定の距離は合計なので、キャリーは「合計 × キャリーの割合」で出す。
+ * 割合は練習の記録（キャリーと合計の両方を言った、ミスでない球）の真ん中：その番手・その振りで3球以上 → その番手の全部の振りで3球以上 → 0.88
+ */
+const CARRY_DEF = 0.88; // 記録の無い番手のキャリーの割合
+const CARRY_NEED = 10; // 合計で選んだ番手で、転がりがこれ以上要るときは「キャリーで届く番手」も知らせる（Y）
+const PICK = { t: "合計で選ぶ", c: "キャリーで選ぶ" };
+
+/** その番手・その振り（"f" スリークォーター／"h" ハーフ／"w" 腰高）のキャリーの割合。{r: 割合, n: 球数, k: "sw" その振り／"club" 番手全体／"def" 決まった値} */
+function carryRatio(name, sw) {
+  const st = typeof carryStats === "function" ? carryStats() : {},
+    a = st[name + "|" + (sw === "f" ? "q" : sw)],
+    b = st[name + "|*"];
+  if (a && a.n >= 3) return { r: a.r, n: a.n, k: "sw" };
+  if (b && b.n >= 3) return { r: b.r, n: b.n, k: "club" };
+  return { r: CARRY_DEF, n: 0, k: "def" };
+}
+
+/** その番手・その振りのキャリー（合計 × 割合。5Y単位） */
+function carryOf(c, sw) {
+  const s = sw || R.swing,
+    t = s === "h" ? halfOf(c) : s === "w" ? waistOf(c) : c.dist;
+  return Math.round((t * carryRatio(c.name, s).r) / 5) * 5;
+}
+
+/** 番手の勧めに使うキャリー（選んでいるスイングの） */
+function cy(c) {
+  return carryOf(c, R.swing);
+}
+
 /** 番手の勧めに使う距離（選んでいるスイングの距離） */
 function cd(c) {
   return R.swing === "h" ? halfOf(c) : R.swing === "w" ? waistOf(c) : c.dist;
@@ -194,6 +226,7 @@ function load() {
     if (x && x.holes) {
       R = Object.assign(R, x);
       if (!SWING[R.swing]) R.swing = "f";
+      if (!PICK[R.pick]) R.pick = "t";
       if (!R.gl || typeof R.gl !== "object" || Array.isArray(R.gl)) R.gl = {};
       if (x.cv !== CV) {
         if (x.cv >= 2 && x.cv < CV && Array.isArray(R.clubs)) {
