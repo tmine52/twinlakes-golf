@@ -71,7 +71,7 @@ function cleanCourse(j, id) {
   const base = tees.some((t) => t[0] === j.base) ? j.base : tees[0][0];
   const holes = j.holes.map((h, i) => {
     const p = Number(h && h.p);
-    if (!(p >= 3 && p <= 6)) throw new Error(i + 1 + "番のパー（p）が正しくありません。");
+    if (!(Number.isInteger(p) && p >= 3 && p <= 6)) throw new Error(i + 1 + "番のパー（p）が正しくありません。");
     const y = {};
     tees.forEach((t) => {
       const v = Number(h.y && h.y[t[0]]);

@@ -335,7 +335,7 @@ function shotCard(n, h) {
         (on ? "sel " : "") +
         (isRec ? "rec" : "") +
         '"' +
-        (off ? ' style="opacity:.55"' : "") +
+        (off ? ' style="background:none;border-style:dashed"' : "") +
         ">" +
         esc(c.name) +
         "<small>" +
