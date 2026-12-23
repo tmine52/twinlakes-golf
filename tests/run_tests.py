@@ -1101,6 +1101,7 @@ def club_log(b, base):
     a = App(b, base).open()
     a.seed(phone_state(holes={}, cur=1, rid=None, hist=hist))
     a.tab("clubs")
+    a.tap('[data-clall]')
     card = a.text("#clublog")
     row = lambda c: a.js("c=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent===c);return e?e.innerText.replace(/\\n/g,' '):''}", c)
     check("カードが出て、練習15日分・1221球とコースの実測3球をためている（v67：12/18 の120球）",
@@ -1108,12 +1109,12 @@ def club_log(b, base):
     r6 = row("6I")
     check("6I：練習167球・当たり 119/162球（11/7 からの分。v46 から飛ばずもミス）・コースの実測2球",
           "練習 167球" in r6 and "当たり 119/162球＝73%" in r6 and "コースの実測 2球（真ん中 156Y）" in r6, r6)
-    check("6I：新しいフルスイング（12/1 の2球）の真ん中と幅、11/6 からの伸び",
-          "12/1・2球）：真ん中 163Y" in r6 and "162〜164Y" in r6 and "11/6（3球）の 136Y から +27Y" in r6, r6)
-    check("1W：練習140球（ミス27球）・コースの実測1球・12/1 のフルと 12/15 のハーフ", "練習 140球（当たり 113/140球＝81%）・コースの実測 1球（真ん中 240Y）" in row("1W") and "フルスイング（12/1・4球）：真ん中 166Y" in row("1W") and "ハーフ（12/15・2球）：真ん中 149Y" in row("1W"), row("1W"))
+    check("6I：新しいフルスイング（3球以上の日＝11/21 の14球。12/1 は2球なので使わない）の真ん中と幅、11/6 からの伸び",
+          "11/21・14球）：真ん中 162Y" in r6 and "142〜168Y" in r6 and "11/6（3球）の 136Y から +26Y" in r6, r6)
+    check("1W：練習140球（ミス27球）・コースの実測1球・12/1 のフルと 12/8 のハーフ（12/15 は2球）", "練習 140球（当たり 113/140球＝81%）・コースの実測 1球（真ん中 240Y）" in row("1W") and "フルスイング（12/1・4球）：真ん中 166Y" in row("1W") and "ハーフ（12/8・9球）：真ん中 176Y" in row("1W"), row("1W"))
     check("SW：ありえない実測（残り26Yで68Y）は入れない", "コースの実測" not in row("SW"), row("SW"))
     check("番手ごとに伸びの図がある", a.count("#clublog svg.trend") == a.count("#clublog .cl") == 12)
-    check("6I：12/18 のハーフの真ん中と幅、設定のハーフ", "いちばん新しいハーフ（12/18・2球）：真ん中 100Y" in r6 and "98〜101Y" in r6 and ("設定のハーフ " + str(a.js("halfOf(R.clubs.find(c=>c.name==='6I'))")) + "Y") in r6, r6)
+    check("6I：12/11 のハーフ（12/18 は2球）の真ん中と幅、設定のハーフ", "いちばん新しいハーフ（12/11・3球）：真ん中 130Y" in r6 and "115〜137Y" in r6 and ("設定のハーフ " + str(a.js("halfOf(R.clubs.find(c=>c.name==='6I'))")) + "Y") in r6, r6)
     v7 = a.js("()=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent==='7I');return [...e.querySelectorAll('text.vl')].map(t=>t.textContent).join(',')+'|'+e.querySelectorAll('.mk.co').length+'|'+e.querySelectorAll('.mk.ph').length+'|'+e.querySelectorAll('polyline.tlh').length}")
     check("7I の図：11/6 140・11/21 147・12/1 145・12/3 129（フル）、11/25 122・11/28 108・12/1 128・12/4 118・12/5 125・12/18 86（ハーフ）の点と、コースの点なし", v7 == "140,147,122,108,128,145,129,118,125,86|0|6|1", v7)
     # v42：振りの大きさ別の表・ミス率の一覧・練習ラウンド
@@ -1166,7 +1167,7 @@ def swing_half(b, base):
     check("打った1打に、ハーフの印が残る", a.js("R.holes[7].shots[1].sw") == "h")
     a.tab("clubs")
     check("番手の距離はスリークォーター・ハーフ・腰高の3列。ハーフが空欄なら9割を薄い字で出す",
-          a.count("[data-half]") == 12 and a.count("[data-waist]") == 12 and "スリークォーター" in a.text(".card:has([data-half])") and a.js("document.querySelector('[data-half=\"6\"]').placeholder") == "130（仮）")
+          a.count("[data-half]") == 12 and a.count("[data-waist]") == 12 and "スリークォーター" in a.text(".card:has([data-half])") and a.js("document.querySelector('[data-half=\"6\"]').placeholder") == "130 仮")
     a.js("""()=>{const e=document.querySelector('[data-half="6"]');e.value='140';e.dispatchEvent(new Event('change',{bubbles:true}))}""")
     check("7I のハーフを140Yに入れられる", a.js("R.clubs[6].half") == 140)
     a.tab("hole")
@@ -1191,7 +1192,7 @@ def swing_waist(b, base):
     a = App(b, base).open()
     a.tab("clubs")
     ph = a.js("()=>R.clubs.map((c,i)=>c.name+':'+document.querySelector('[data-waist=\"'+i+'\"]').placeholder)")
-    check("腰高の欄が12番手ぶん。練習の記録（9I 65・8I 60・AW 45・PW 55・7I 85（v67：12/18 で5球））、v61：3球未満は推定（SW 30）、無い 5U などは（仮）", len(ph) == 12 and "9I:65（記録）" in ph and "8I:60（記録）" in ph and "AW:45（記録）" in ph and "PW:55（記録）" in ph and "SW:30（推定）" in ph and "7I:85（記録）" in ph and any(x.startswith("5U:") and x.endswith("（仮）") for x in ph), ph)
+    check("腰高の欄が12番手ぶん。練習の記録（9I 65・8I 60・AW 45・PW 55・7I 85（v67：12/18 で5球））、v61：3球未満は推定（SW 30）、無い 5U などは（仮）", len(ph) == 12 and "9I:65 記録" in ph and "8I:60 記録" in ph and "AW:45 記録" in ph and "PW:55 記録" in ph and "SW:30 推定" in ph and "7I:85 記録" in ph and any(x.startswith("5U:") and x.endswith(" 仮") for x in ph), ph)
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
     i9 = a.js("R.clubs.findIndex(c=>c.name==='9I')")
     a.js("""i=>{const e=document.querySelector('[data-waist="'+i+'"]');e.value='60';e.dispatchEvent(new Event('change',{bubbles:true}))}""", i9)
@@ -1212,7 +1213,7 @@ def swing_waist(b, base):
     a.tab("clubs")
     a.js("""i=>{const e=document.querySelector('[data-waist="'+i+'"]');e.value='';e.dispatchEvent(new Event('change',{bubbles:true}))}""", i9)
     check("空にすると、練習の記録（65Y）に戻る", a.js("i=>R.clubs[i].waist", i9) is None
-          and a.js("i=>document.querySelector('[data-waist=\"'+i+'\"]').placeholder", i9) == "65（記録）")
+          and a.js("i=>document.querySelector('[data-waist=\"'+i+'\"]').placeholder", i9) == "65 記録")
     check("エラーなし", a.errors == [], a.errors)
     a.close()
 
@@ -2138,6 +2139,7 @@ def fixes_v68(b, base):
     check("今の版の控えは、距離を変えない", c.js("R.clubs[6].dist") == 165 and c.js("U.clubNote") == "")
     # グラフの日付が重ならない
     c.tab("clubs")
+    c.tap('[data-clall]')
     gap = c.js("""()=>Math.min(...[...document.querySelectorAll('#clublog svg.trend')].map(s=>{
       const r=[...s.querySelectorAll('text.lb')].filter(t=>/\\//.test(t.textContent)).map(t=>t.getBoundingClientRect()).sort((a,b)=>a.left-b.left);
       return Math.min(...r.slice(1).map((x,i)=>x.left-r[i].right),99)}))""")
@@ -2186,6 +2188,60 @@ def review_v69(b, base):
     s.js("()=>{setCourse('adoniso');H(1).quick=10;saveRound(true);U.view='score';U.hopen=R.rid;render()}")
     check("幅320の小さいスマホでも収まる", s.width_ok(), s.js("document.documentElement.scrollWidth"))
     s.close()
+
+
+@test
+def clubs_v71(b, base):
+    """v71：番手の画面の折りたたみと移動ボタン、押しやすさ、文字の濃さ、控えの漏れ、少ない球の「いちばん新しい」"""
+    a = App(b, base, width=360).open()
+    a.tab("clubs")
+    h = a.js("()=>document.documentElement.scrollHeight")
+    check("番手ごとの記録は閉じている（12本）", a.count("#clublog details.cl") == 12 and a.count("#clublog details.cl[open]") == 0)
+    check("画面の長さが、v70（17331）の3分の2より短い", h < 11600, h)
+    check("閉じた見出しに、設定・球数・当たりの割合", a.js("()=>/設定 145Y・\\d+球・当たり \\d+%/.test(document.querySelector('[data-cl=\"7I\"] summary').innerText)"))
+    a.tap('[data-cl="7I"] summary')
+    a.js("()=>render()")
+    check("開いた番手は、描き直しても開いたまま", a.js("()=>[...document.querySelectorAll('details.cl[open]')].map(e=>e.dataset.cl).join()") == "7I")
+    a.tap("[data-clall]")
+    check("1本でも開いていれば「全部閉じる」", a.count("details.cl[open]") == 0)
+    a.tap("[data-clall]")
+    check("「全部開く」", a.count("details.cl[open]") == 12)
+    a.tap("[data-clall]")
+    for i in ["distcard", "gaps", "trend", "clist", "crounds", "bkcard"]:
+        a.js("()=>scrollTo(0,0)")
+        a.tap('[data-jump="%s"]' % i)
+        y = a.js("i=>[document.getElementById(i).getBoundingClientRect().top,innerHeight,scrollY+innerHeight>=document.documentElement.scrollHeight-2,document.querySelector('.jump').getBoundingClientRect().bottom]", i)
+        check("移動ボタン「%s」：見出しが移動ボタンのすぐ下に来る" % i, y[3] - 1 <= y[0] <= 130 or (y[2] and y[0] < y[1]), y)
+        seen = a.js("""i=>{const v=e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(10,r.height/2));return !!t&&(t===e||e.contains(t))};
+          return [...document.querySelectorAll('.jump button')].every(v)&&v(document.getElementById(i))}""", i)
+        check("移動ボタン「%s」：ボタンも見出しも、上の帯に隠れず見えている" % i, seen is True)
+    check("移動ボタンが横にはみ出さない", a.js("()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.jump button')].every(b=>b.scrollWidth<=b.clientWidth)"))
+    cut = a.js("""()=>{const c=document.createElement('canvas').getContext('2d');return [...document.querySelectorAll('#distcard input')].filter(e=>{if(e.value||!e.placeholder)return false;
+      const s=getComputedStyle(e),q=getComputedStyle(e,'::placeholder');c.font=q.fontSize+' '+q.fontFamily;return c.measureText(e.placeholder).width>e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)}).map(e=>e.placeholder)}""")
+    check("距離の欄の薄い字（仮・記録・推定）が途中で切れない", cut == [], cut)
+    a.tab("hole")
+    a.js("()=>{const h=H(R.cur);h.shots=[1,2].map(()=>({c:'7I',r:'ok',pen:0,before:300,lie:'fw',sw:'h'}));save();render()}")
+    a.tap('[data-ed="0"]')
+    top = a.js("()=>[document.getElementById('strokecard').getBoundingClientRect().top,document.getElementById('scorebar').getBoundingClientRect().bottom]")
+    check("ホール画面：記録した打を開いたとき、カードの頭が上の帯に隠れない", top[0] >= top[1], top)
+    small = a.js("()=>[...document.querySelectorAll('[data-swing],[data-pick],[data-shotsw]')].filter(b=>b.offsetHeight<44||b.scrollWidth>b.clientWidth).length")
+    check("振り・番手の選び方のボタンは高さ44以上で、文字がはみ出さない", small == 0 and a.count("[data-shotsw]") == 3 and a.count("[data-swing]") == 3, small)
+    con = a.js("""()=>{const v=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      const L=h=>{if(h.length===4)h='#'+[...h.slice(1)].map(c=>c+c).join('');const f=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]};
+      const k=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+      return ['--muted','--half','--course'].flatMap(n=>['--bg','--surface','--soft'].map(b=>k(v(n),v(b))))}""")
+    check("薄い字・グラフの色が、どの下地でも見やすい濃さ（4.5以上）", min(con) >= 4.5, con)
+    # 控え
+    a.js("()=>{R.gapOk={'6If':140};save()}")
+    txt = a.js("backupText()")
+    a.js("()=>{R.gapOk={}}")
+    a.js("t=>applyBackup(readBackup(t))", txt)
+    check("「このままでよい」の印が、控えに入って戻る", a.js("()=>JSON.stringify(R.gapOk)") == '{"6If":140}')
+    bad = a.js("""t=>{const j=JSON.parse(t);j.data.gapOk={'<b>f':100,'7If':-3,'8If':'x','9Ih':95};return JSON.stringify(readBackup(JSON.stringify(j)).gapOk)}""", txt)
+    check("控えの中のおかしな印は取りこまない", bad == '{"9Ih":95}', bad)
+    check("いちばん新しい日：3球以上の日を優先し、無ければ最後の日", a.js("()=>[newestSession([{n:5,d:1},{n:3,d:2},{n:1,d:3}]).d,newestSession([{n:1,d:1},{n:2,d:2}]).d].join()") == "2,2")
+    check("エラーなし", a.errors == [], a.errors)
+    a.close()
 
 
 @test
