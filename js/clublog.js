@@ -1980,7 +1980,14 @@ function swingTable(p) {
     const a = p.filter((x) => x.sw === sw);
     if (!a.length) return "";
     const v = a.filter((x) => !x.miss && x.tot != null).map((x) => x.tot),
-      cv = a.filter((x) => !x.miss && x.carry > 0 && x.tot > 0 && x.carry <= x.tot).map((x) => x.carry); // v67：キャリー
+      cs = a.filter((x) => !x.miss && x.carry > 0 && x.tot > 0 && x.carry <= x.tot), // v67：キャリー
+      // v84：キャリーの分からない球が混ざるときは、別の球どうしの真ん中を並べない（3W のフルで、合計153Y・キャリー182Y と出ていた）。
+      // 合計の真ん中に「キャリー ÷ 合計」の真ん中を掛けて「約」を付ける
+      cy = !cs.length
+        ? ""
+        : cs.length === v.length
+          ? "キャリー " + Math.round(quant(cs.map((x) => x.carry), 0.5)) + "Y"
+          : "キャリー 約" + Math.round(quant(v, 0.5) * quant(cs.map((x) => x.carry / x.tot), 0.5)) + "Y";
     // v67：真ん中（合計を大きく、その下にキャリーを小さく）を球数のすぐ右に（スマホで隠れないように）
     return (
       "<tr><td>" +
@@ -1989,16 +1996,17 @@ function swingTable(p) {
       a.length +
       "</td><td>" +
       (v.length ? "<b>" + Math.round(quant(v, 0.5)) + "Y</b>" : "—") +
-      (cv.length ? '<small class="cy">キャリー ' + Math.round(quant(cv, 0.5)) + "Y</small>" : "") +
+      (cy ? '<small class="cy">' + cy + "</small>" : "") +
       "</td><td>" +
       missRate(a) +
-      '</td><td class="mx">' +
+      // v84：内訳は次の行に（右の列に置くと、スマホの幅で隠れて読めなかった）
+      '</td></tr><tr class="mxr"><td class="mx" colspan="4">' +
       missText(a) +
       "</td></tr>"
     );
   }).join("");
   return (
-    '<div style="overflow-x:auto"><table class="swt" style="font-size:13px"><tr><th>振り</th><th>球</th><th>真ん中<small class="cy">合計／キャリー</small></th><th>ミス率</th><th>内訳</th></tr>' +
+    '<div style="overflow-x:auto"><table class="swt" style="font-size:13px"><tr><th>振り</th><th>球</th><th>真ん中<small class="cy">合計／キャリー</small></th><th>ミス率</th></tr>' +
     rows +
     "</table></div>"
   );
@@ -2292,7 +2300,7 @@ function trendTable(pr) {
     cell = (a, kd) => {
       const n = a.filter((x) => x.mk === kd).length;
       return n
-        ? n + '<br><small style="white-space:nowrap;font-size:11px">' + Math.round(a.length / n) + "球に1回</small>"
+        ? n + '<small style="display:block;font-size:11px;line-height:1.3;word-break:keep-all">' + Math.round(a.length / n) + "球に<br>1回</small>"
         : "0";
     },
     row = (label, a, cls) =>
@@ -2311,7 +2319,7 @@ function trendTable(pr) {
   return (
     '<div class="h" style="margin-top:8px" id="trend">練習の傾向（日ごと）</div>' +
     '<p class="note">練習を重ねると、ダフり・トップ・ミスショットが「何球に1回」から減っていくかを見ます。「飛ばず」は、何も言っていなくても、その番手・その振りの合計の真ん中の7割より短かった球です（ミスに数えます）。11/25 までは、ダフり・トップを分けずに「ミスショット」として記録しているので、ダフり・トップの比べ方は 11/28 からにしてください。</p>' +
-    '<div style="overflow-x:auto"><table class="swt" style="font-size:12px"><tr><th>日</th><th>球</th><th>ミス率</th><th>ダフり</th><th>トップ</th><th>ミスショット</th><th>飛ばず</th><th>OB</th></tr>' +
+    '<div style="overflow-x:auto"><table class="swt trt" style="font-size:12px"><tr><th>日</th><th>球</th><th>ミス率</th><th>ダフり</th><th>トップ</th><th>ミス<br>ショット</th><th>飛ばず</th><th>OB</th></tr>' +
     days
       .map((d) =>
         row(
@@ -2782,7 +2790,7 @@ function clubLogCard() {
     })
     .join("");
   return (
-    '<section class="card" id="clublog"><style>#clublog>*,#prounds>*,#clublog .cl>*{min-width:0}.swt th,.swt td{white-space:nowrap;padding:5px 4px}.swt td.mx{white-space:normal;text-align:left;font-size:12px;min-width:8em}.swt small.cy{display:block;font-size:11px;color:var(--muted)}</style><div class="h">番手ごとの記録（累計）と飛距離の伸び</div>' +
+    '<section class="card" id="clublog"><style>#clublog>*,#prounds>*,#clublog .cl>*{min-width:0}.swt th,.swt td{white-space:nowrap;padding:5px 3px}.swt td.mx{white-space:normal;text-align:left;font-size:12px;min-width:8em}.swt tr.mxr td{padding-top:0;color:var(--muted)}.swt tr:has(+tr.mxr) td{border-bottom:0;padding-bottom:1px}.trt th,.trt td{padding:5px 1px}.trt th{font-size:11px}.swt small.cy{display:block;font-size:11px;color:var(--muted)}</style><div class="h">番手ごとの記録（累計）と飛距離の伸び</div>' +
     '<p class="note">練習 ' +
     nP +
     "回・" +

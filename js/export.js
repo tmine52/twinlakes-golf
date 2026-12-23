@@ -227,7 +227,7 @@ function bkWarn() {
   if (!n) return "";
   return (
     '<p class="note" id="bkwarn" style="color:var(--danger);font-weight:700">' +
-    (R.bkTs
+    (R.bkTs || R.bkAt
       ? "前に控えを取ってから、新しい（または更新した）ラウンドが" + n + "回あります。"
       : "まだ控えを取っていません。") +
     "記録はこのスマホの中だけにあります。「番手の距離」→「記録の控え」で書き出してください。</p>"

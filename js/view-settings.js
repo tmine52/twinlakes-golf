@@ -151,7 +151,7 @@ function distHint(y, mark) {
 function distCard() {
   return (
     '<section class="card" id="distcard"><div class="h">番手の距離（Y）</div>' +
-    '<div class="row3 note" style="grid-template-columns:40px repeat(3,minmax(0,1fr))"><div></div><div style="white-space:nowrap;font-size:11px">スリークォーター</div><div>ハーフ</div><div>腰高</div></div>' +
+    '<div class="row3 note" style="grid-template-columns:40px repeat(3,minmax(0,1fr))"><div></div><div style="white-space:nowrap;font-size:10px">スリークォーター</div><div>ハーフ</div><div>腰高</div></div>' +
     R.clubs
       .map(
         (c, i) =>

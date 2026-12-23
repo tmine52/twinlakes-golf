@@ -1196,7 +1196,7 @@ function glCard() {
     '<section class="card glcard"><div class="note">' +
     esc(g[2]) +
     (known ? "・覚えた" : "") +
-    "　この分類で、まだ覚えていない用語 " +
+    (U.gk ? "　この分類で、まだ覚えていない用語 " : "　全部の分類で、まだ覚えていない用語 ") +
     left +
     '</div><div class="glterm" id="glterm">' +
     esc(g[0]) +
