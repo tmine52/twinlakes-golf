@@ -452,9 +452,9 @@ function optionTag(value, label, selected) {
 function choiceRow(items, attr, cur, minH, margin) {
   const keys = Object.keys(items);
   return (
-    '<div style="display:grid;grid-template-columns:repeat(' +
+    '<div style="display:grid;grid-template-columns:repeat(' + // v71：文字の長さに合わせた幅（長い名前がはみ出さないように）
     keys.length +
-    ",minmax(0,1fr));gap:4px" +
+    ",auto);gap:4px" +
     (margin ? ";margin:" + margin : "") +
     '">' +
     keys

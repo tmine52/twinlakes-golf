@@ -80,6 +80,8 @@ function scoreBar() {
     '<span style="float:right">' +
     APP_VER +
     "</span></div>";
+  // v71：帯の高さ（文字を大きくしていると変わる）。移動したときに、行き先が帯の裏に隠れないようにする
+  document.documentElement.style.setProperty("--topbar", b.offsetHeight + "px");
 }
 
 /* ---- ボタンの処理 ---- */
@@ -93,8 +95,8 @@ function refreshDist(i) {
   R.clubs.forEach((x, j) => {
     const h = document.querySelector('[data-half="' + j + '"]'),
       w = document.querySelector('[data-waist="' + j + '"]');
-    if (h) h.placeholder = halfOf(x) + "（仮）";
-    if (w) w.placeholder = waistOf(x) + waistMark(x);
+    if (h) h.placeholder = distHint(halfOf(x), "（仮）");
+    if (w) w.placeholder = distHint(waistOf(x), waistMark(x));
     const r = document.querySelectorAll(".cyrow")[j]; // 腰高の推定は、隣の番手の距離でも変わる
     if (r) r.children[3].textContent = "キャリー約" + carryOf(x, "w");
   });
@@ -574,6 +576,18 @@ const ON_CLICK = {
     say("番手の勧めを、" + SWING[a.swing] + "の距離にしました。", 2500);
   },
   // v67：番手の選び方（合計で選ぶ／キャリーで選ぶ）
+  jump(a) {
+    // v71：「番手の距離」画面の中を移動する
+    const e = document.getElementById(a.jump);
+    if (e) e.scrollIntoView({ block: "start" });
+  },
+  clall() {
+    // v71：番手ごとの記録を全部開く／閉じる
+    const any = R.clubs.some((c) => U.clOpen && U.clOpen[c.name]);
+    U.clOpen = {};
+    if (!any) R.clubs.forEach((c) => (U.clOpen[c.name] = 1));
+    render();
+  },
   pick(a) {
     R.pick = a.pick;
     save();
@@ -830,6 +844,20 @@ document.addEventListener(
     if (ok) picStep(dx < 0 ? 1 : -1);
   },
   { passive: true },
+);
+// v71：番手ごとの記録で、開いている番手を覚える（描き直しても閉じないように。toggle は伝わらないので capture で受ける）
+document.addEventListener(
+  "toggle",
+  (e) => {
+    const t = e.target;
+    if (!t.dataset || !t.dataset.cl) return;
+    U.clOpen = U.clOpen || {};
+    if (t.open) U.clOpen[t.dataset.cl] = 1;
+    else delete U.clOpen[t.dataset.cl];
+    const b = document.querySelector("[data-clall]");
+    if (b) b.textContent = Object.keys(U.clOpen).length ? "全部閉じる" : "全部開く";
+  },
+  true,
 );
 document.addEventListener("touchcancel", () => (swipe0 = null), { passive: true });
 

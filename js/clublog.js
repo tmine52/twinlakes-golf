@@ -2133,7 +2133,7 @@ function trendTable(pr) {
     cell = (a, kd) => {
       const n = a.filter((x) => x.mk === kd).length;
       return n
-        ? n + '<br><small style="white-space:nowrap">' + Math.round(a.length / n) + "球に1回</small>"
+        ? n + '<br><small style="white-space:nowrap;font-size:11px">' + Math.round(a.length / n) + "球に1回</small>"
         : "0";
     },
     row = (label, a, cls) =>
@@ -2497,6 +2497,14 @@ function practiceRoundCard() {
 }
 
 /** 「番手の距離」画面の、番手ごとの記録（累計）と飛距離の伸び */
+/** 「いちばん新しい」と言うのに要る球の数。1〜2球の日は、真ん中とは言えない（v71） */
+const SES_N = 3;
+
+/** いちばん新しい日の記録。SES_N 球以上の日を優先し、無ければ本当に最後の日 */
+function newestSession(a) {
+  return a.filter((s) => s.n >= SES_N).pop() || a[a.length - 1];
+}
+
 function clubLogCard() {
   const L = clubShots(),
     pr = L.filter((x) => x.k === "練習"),
@@ -2514,14 +2522,23 @@ function clubLogCard() {
         cs = a.filter((x) => x.k === "コース"),
         ss = clubSessions(L, c),
         fp = ss.filter((s) => s.k === "練習" && s.full),
-        last = fp[fp.length - 1],
-        first = fp[0];
+        last = newestSession(fp),
+        first = fp.find((s) => s.n >= SES_N),
+        rate = kn.length ? Math.round(((kn.length - ms) / kn.length) * 100) : null;
+      // v71：番手ごとに折りたたむ（12本を全部広げると、スマホで10画面を超えるため）。開いた番手は U.clOpen に覚える
       let t =
-        '<div class="cl"><div class="clh"><b>' +
+        '<details class="cl" data-cl="' +
+        esc(c) +
+        '"' +
+        (U.clOpen && U.clOpen[c] ? " open" : "") +
+        '><summary class="clh"><b>' +
         c +
         "</b><span>設定 " +
         club.dist +
-        "Y</span></div>" +
+        "Y" +
+        (p.length ? "・" + p.length + "球" : "") +
+        (rate == null ? "" : "・当たり " + rate + "%") +
+        "</span></summary>" +
         '<p class="note">' +
         (p.length ? "練習 " + p.length + "球" : "練習の記録なし") +
         (kn.length
@@ -2553,7 +2570,9 @@ function clubLogCard() {
           md(last.d) +
           "・" +
           last.n +
-          "球）：真ん中 " +
+          "球" +
+          (last.n < SES_N ? "。少ないので参考" : "") +
+          "）：真ん中 " +
           Math.round(last.med) +
           "Y、真ん中の半分は " +
           Math.round(last.q1) +
@@ -2562,7 +2581,7 @@ function clubLogCard() {
           "Y（幅 " +
           Math.round(last.q3 - last.q1) +
           "Y）" +
-          (first && first !== last
+          (first && first !== last && last.n >= SES_N
             ? "。" +
               md(first.d) +
               "（" +
@@ -2575,14 +2594,16 @@ function clubLogCard() {
           "</p>";
       // いちばん新しいハーフスイング（v38）
       const hp = ss.filter((s) => s.k === "練習" && s.sw === "h"),
-        lh = hp[hp.length - 1];
+        lh = newestSession(hp);
       if (lh)
         t +=
           '<p class="note">いちばん新しいハーフ（' +
           md(lh.d) +
           "・" +
           lh.n +
-          "球）：真ん中 " +
+          "球" +
+          (lh.n < SES_N ? "。少ないので参考" : "") +
+          "）：真ん中 " +
           Math.round(lh.med) +
           "Y、真ん中の半分は " +
           Math.round(lh.q1) +
@@ -2593,7 +2614,7 @@ function clubLogCard() {
           "Y）。設定のハーフ " +
           halfOf(club) +
           "Y</p>";
-      return t + trendSvg(ss, c) + "</div>";
+      return t + trendSvg(ss, c) + "</details>";
     })
     .join("");
   return (
@@ -2611,6 +2632,10 @@ function clubLogCard() {
     missSummary(pr) +
     sceneSummary(pr) +
     '<p class="note legend"><span class="pf">●</span> 練習（フル）　<span class="ph">●</span> 練習（ハーフ）　<span class="pp">●</span> 練習（それ以外：腰高・スリークォーター・その他）　<span class="co">◆</span> コース（GPS）。縦の線は、真ん中の半分が入る幅（短いほど距離がそろっている）。</p>' +
+    '<div class="h" id="clist">番手ごとの記録（押すと開きます）</div>' +
+    '<button class="ghost" data-clall="1">' +
+    (R.clubs.some((c) => U.clOpen && U.clOpen[c.name]) ? "全部閉じる" : "全部開く") +
+    "</button>" +
     rows +
     '<p class="note">新しい練習の録音を Claude に送ると、ここに足して版を上げます。コースの実測は、ラウンドの記録から自動で入ります。</p></section>' +
     courseRoundCard() +

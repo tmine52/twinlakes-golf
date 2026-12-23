@@ -150,8 +150,8 @@ function swingRow(n, h) {
   if (h.green) return "";
   const big = bigSwings();
   return (
-    choiceRow(SWING, "swing", R.swing, 34, "0 0 4px") +
-    choiceRow(PICK, "pick", R.pick, 30, "0 0 4px") + // v67：合計で選ぶ／キャリーで選ぶ
+    choiceRow(SWING, "swing", R.swing, 44, "0 0 4px") +
+    choiceRow(PICK, "pick", R.pick, 44, "0 0 4px") + // v67：合計で選ぶ／キャリーで選ぶ
     '<div class="note" style="margin:0 0 6px">' +
     (R.swing === "h"
       ? "ハーフスイングの距離で勧めています。距離がほしいときは、番手を1つ上げます。"
@@ -247,7 +247,7 @@ function shotCard(n, h) {
     "</div>" +
     (s && s.r !== "add" && s.r !== "f4"
       ? '<div class="h" style="font-size:14px">この打の振り（押すと直せます）</div>' +
-        choiceRow(SWING, "shotsw", s.sw || null, 34, "0 0 8px")
+        choiceRow(SWING, "shotsw", s.sw || null, 44, "0 0 8px")
       : "") +
     arriveBtn +
     (s && s.r !== "add" && s.r !== "f4" ? resultBox(n, h, i) : !s ? f4Box(n) : "") +

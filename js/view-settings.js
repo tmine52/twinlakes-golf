@@ -8,6 +8,7 @@
 /** 「番手の距離」画面を描く */
 function clubsView() {
   app.innerHTML =
+    jumpBar() + // v71：長い画面なので、見たい所へ飛ぶ
     courseBox() +
     demoCard() +
     teeCard() +
@@ -17,6 +18,24 @@ function clubsView() {
     clubLogCard() +
     backupCard() +
     resetCard();
+}
+
+/** 見たい所へ飛ぶボタン。画面を送っても上に残る（v71） */
+function jumpBar() {
+  return (
+    '<nav class="jump" aria-label="この画面の中を移動">' +
+    [
+      ["distcard", "距離"],
+      ["gaps", "ずれ"],
+      ["trend", "傾向"],
+      ["clist", "番手別"],
+      ["crounds", "ラウンド"],
+      ["bkcard", "控え"],
+    ]
+      .map((x) => '<button data-jump="' + x[0] + '">' + x[1] + "</button>")
+      .join("") +
+    "</nav>"
+  );
 }
 
 /** コースの選択・追加の欄 */
@@ -123,10 +142,15 @@ function proposalCard() {
   );
 }
 
+/** 距離の欄の薄い字。欄が狭く「105（記録）」では切れるので「105 記録」にする（v71） */
+function distHint(y, mark) {
+  return y + " " + mark.replace(/[（）]/g, "");
+}
+
 /** 番手ごとの計画の距離を直す欄 */
 function distCard() {
   return (
-    '<section class="card"><div class="h">番手の距離（Y）</div>' +
+    '<section class="card" id="distcard"><div class="h">番手の距離（Y）</div>' +
     '<div class="row3 note" style="grid-template-columns:40px repeat(3,minmax(0,1fr))"><div></div><div style="white-space:nowrap;font-size:11px">スリークォーター</div><div>ハーフ</div><div>腰高</div></div>' +
     R.clubs
       .map(
@@ -144,16 +168,15 @@ function distCard() {
           '" type="number" inputmode="numeric" min="1" max="350" value="' +
           (c.half > 0 ? c.half : "") +
           '" placeholder="' +
-          halfOf(c) +
-          '（仮）" aria-label="' +
+          distHint(halfOf(c), "（仮）") +
+          '" aria-label="' +
           esc(c.name) +
           'のハーフスイングの距離"><input class="input" style="padding:0 4px 0 6px;font-size:16px" data-waist="' +
           i +
           '" type="number" inputmode="numeric" min="1" max="350" value="' +
           (c.waist > 0 ? c.waist : "") +
           '" placeholder="' +
-          waistOf(c) +
-          waistMark(c) +
+          distHint(waistOf(c), waistMark(c)) +
           '" aria-label="' +
           esc(c.name) +
           'の腰高スイングの距離"></div>' +
@@ -177,7 +200,7 @@ function distCard() {
 function backupCard() {
   const box = STYLE_TEXTBOX;
   return (
-    '<section class="card"><div class="h">記録の控え（書き出し・読み込み）</div><p class="note">' +
+    '<section class="card" id="bkcard"><div class="h">記録の控え（書き出し・読み込み）</div><p class="note">' +
     "履歴・番手の距離・追加したコース・途中の記録を、1つの文にまとめます。" +
     "記録はこのスマホの中だけにあるので、機種変更の前や、ラウンドのあとに控えを取っておくと安心です。最後の控え：" +
     (R.bkAt ? esc(R.bkAt) : "まだ取っていません") +
