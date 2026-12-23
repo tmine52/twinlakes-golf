@@ -1123,8 +1123,8 @@ def club_log(b, base):
     v7 = a.js("()=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent==='7I');return [...e.querySelectorAll('text.vl')].map(t=>t.textContent).join(',')+'|'+e.querySelectorAll('.mk.co').length+'|'+e.querySelectorAll('.mk.ph').length+'|'+e.querySelectorAll('polyline.tlh').length}")
     check("7I の図：11/6 140・11/21 147・12/1 145・12/3 129（フル）、11/25 122・11/28 108・12/1 128・12/4 118・12/5 125・12/18 86（ハーフ）の点と、コースの点なし", v7 == "140,147,122,108,128,145,129,118,125,86|0|6|1", v7)
     # v42：振りの大きさ別の表・ミス率の一覧・練習ラウンド
-    t6 = a.js("()=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent==='6I');return [...e.querySelectorAll('table.swt tr')].map(r=>[...r.children].map(c=>c.textContent).join('|'))}")
-    check("6I の表：腰高・ハーフ・スリークォーター・フル・その他の球数・ミス率・合計の真ん中と、その下にキャリーの真ん中（v67）", t6 == ["振り|球|真ん中合計／キャリー|ミス率|内訳", "腰高|7|103Yキャリー 85Y|1/7＝14%|ミスショット1（曲がり3）", "ハーフ|61|126Yキャリー 107Y|17/61＝28%|ダフり8・ミスショット5・飛ばず3・トップ1（曲がり12）", "スリークォーター|43|141Yキャリー 123Y|11/43＝26%|ダフり9・ミスショット2（曲がり18）", "フル|27|161Yキャリー 148Y|7/23＝30%|ミスショット5・飛ばず3", "その他|29|128Yキャリー 122Y|7/28＝25%|ミスショット3・ダフり3・OB1（曲がり6）"], t6)
+    t6 = a.js("()=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent==='6I');return [...e.querySelectorAll('table.swt tr:not(.mxr)')].map(r=>[...r.children].map(c=>c.textContent).join('|')+(r.nextElementSibling&&r.nextElementSibling.className==='mxr'?'|'+r.nextElementSibling.textContent:''))}")
+    check("6I の表：腰高・ハーフ・スリークォーター・フル・その他の球数・ミス率・合計の真ん中と、その下にキャリーの真ん中（v67）", t6 == ["振り|球|真ん中合計／キャリー|ミス率", "腰高|7|103Yキャリー 85Y|1/7＝14%|ミスショット1（曲がり3）", "ハーフ|61|126Yキャリー 107Y|17/61＝28%|ダフり8・ミスショット5・飛ばず3・トップ1（曲がり12）", "スリークォーター|43|141Yキャリー 123Y|11/43＝26%|ダフり9・ミスショット2（曲がり18）", "フル|27|161Yキャリー 約147Y|7/23＝30%|ミスショット5・飛ばず3", "その他|29|128Yキャリー 約116Y|7/28＝25%|ミスショット3・ダフり3・OB1（曲がり6）"], t6)
     sm = a.js("()=>[...document.querySelectorAll('#missum table.swt tr')].map(r=>(r.className==='sum'?'*':'')+[...r.children].map(c=>c.textContent).join('|'))")
     check("ミス率の一覧：4U 29%・6I 27%・8I 26% が太字（10球以上で高い3本。v67 で 12/18 を足して 3W 24% が外れ 8I が入った）", any(x.startswith("*8I|24/93＝26%|") for x in sm) and any(x.startswith("*4U|17/58＝29%") for x in sm) and any(x.startswith("*6I|43/162＝27%|") and "飛ばず5" in x for x in sm) and any(x.startswith("3W|17/70＝24%|") for x in sm), sm)
     check("ミス率の一覧：太字は 4U・6I・8I の3本", sorted(x.split("|")[0] for x in sm if x.startswith("*")) == ["*4U", "*6I", "*8I"] and any(x.startswith("全体|") and "258/1182＝22%" in x for x in sm), sm)
@@ -1333,13 +1333,41 @@ def trend_v46(b, base):
     check("飛ばず：6I ハーフの 61/80Y は、言っていなくてもミス", a.js("clubShots().find(x=>x.d==='2026-12-05'&&x.c==='6I'&&x.tot===80).mk") == "sh")
     check("振りを言っていない球（その他）は飛ばずにしない", a.js("clubShots().filter(x=>x.mk==='sh'&&x.sw==='o').length") == 0)
     a.tab("clubs")
-    rows = a.js("()=>{const h=document.getElementById('trend');return [...h.nextElementSibling.nextElementSibling.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.innerText.replace(/\\n/,' ')).join('|'))}")
+    rows = a.js("()=>{const h=document.getElementById('trend');return [...h.nextElementSibling.nextElementSibling.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.innerText.replace(/\\n(?=\\d+球)/,' ').replace(/\\n/g,'')).join('|'))}")
     check("傾向の表：日ごとに球数・ミス率・ダフり・トップ・ミスショット・飛ばず・OB と「◯球に1回」", rows[0] == "日|球|ミス率|ダフり|トップ|ミスショット|飛ばず|OB"
           and rows[-4] == "12/11|17|35%|3 6球に1回|0|2 9球に1回|1 17球に1回|0"
           and rows[-3] == "12/15|35|23%|3 12球に1回|0|3 12球に1回|1 35球に1回|1 35球に1回"
           and rows[-2] == "12/18|120|28%|14 9球に1回|0|13 9球に1回|5 24球に1回|1 120球に1回" and rows[-1].startswith("全体|1182|22%|"), rows)
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
     check("エラーなし", a.errors == [], a.errors)
+    a.close()
+
+
+@test
+def tables_v84(b, base):
+    """v84：番手の距離の画面の表が、スマホの幅で右に隠れない。キャリーが合計より長く出ない"""
+    for w in (360, 390):
+        a = App(b, base, width=w).open()
+        a.tab("clubs")
+        a.tap("[data-clall]")
+        over = a.js("[...document.querySelectorAll('#app div')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>[e.clientWidth,e.scrollWidth,e.textContent.slice(0,20)])")
+        check("幅%d：番手を全部開いても、横に隠れる表が無い" % w, over == [], over)
+        bad = a.js("""()=>{const o=[];document.querySelectorAll('.cl .swt tr').forEach(r=>{const c=r.children[2];if(!c||!c.querySelector('b')||!c.querySelector('.cy'))return;
+          const t=parseInt(c.querySelector('b').textContent),y=parseInt(c.querySelector('.cy').textContent.replace(/[^0-9]/g,''));if(!(y<t))o.push([t,y])});return o}""")
+        check("キャリーはどの行も合計より短い", bad == [], bad)
+        check("ミスの内訳は次の行に見える", a.count(".cl .mxr") > 20 and a.js("[...document.querySelectorAll('.cl .mxr td')].every(e=>e.colSpan===4)"))
+        check("エラーなし", a.errors == [], a.errors)
+        a.close()
+    a = App(b, base).open()
+    a.tab("coach")
+    a.tap('[data-coach="word"]')
+    check("用語：分類を選んでいないときは「全部の分類で」", "全部の分類で" in a.text(".glcard"))
+    a.g.select_option("[data-gk]", "スイング")
+    a.wait(150)
+    check("用語：分類を選ぶと「この分類で」", "この分類で" in a.text(".glcard"), a.text(".glcard")[:60])
+    a.js("()=>{R.bkAt='2026-12-01';R.bkTs=0;R.hist=[{id:'x',t:Date.now(),d:ymd(),total:100}]}")
+    t = a.js("()=>{const p=bkPending;bkPending=()=>1;const r=bkWarn();bkPending=p;return r}")
+    check("控えを取った日が分かるのに「まだ控えを取っていません」と出さない", "まだ控えを" not in t, t)
     a.close()
 
 
