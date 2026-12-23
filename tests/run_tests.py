@@ -2199,6 +2199,25 @@ def review_v69(b, base):
 
 
 @test
+def bigtext_v75(b, base):
+    """v75：スマホの文字を大きくした場合（125%＝幅288と同じ）でも、横にはみ出さず、ボタンの字が切れない"""
+    a = App(b, base, width=288).open()
+    a.js("""()=>{setCourse('adoniso');for(let n=1;n<=18;n++){const h=H(n);h.shots=['1W','7I','AW'].map(c=>({c,r:'ok',pen:0,before:300,lie:'fw',sw:'f',dist:120,dir:'left',hit:'good'}));h.putts=3;h.green=true}saveRound(true);R.rdate=ymd();save();render()}""")
+    bad = a.js("""()=>{const o=[];const t=k=>{document.querySelectorAll('details').forEach(d=>d.open=true);
+        if(document.documentElement.scrollWidth>innerWidth)o.push(k+' 幅'+document.documentElement.scrollWidth);
+        document.querySelectorAll('button').forEach(e=>{if(e.offsetWidth&&e.scrollWidth>e.clientWidth+1)o.push(k+' '+e.innerText.slice(0,12))})};
+      for(const v of ['hole','score','advice','clubs','coach']){U.view=v;
+        for(const s of v==='advice'?['club','chart','lie']:v==='coach'?['club','menu','base','lesson','lect','pro','flow','word']:['']){if(v==='advice')U.adv=s;if(v==='coach')U.coach=s;
+          if(v==='score')U.hopen=R.hist[0].id;render();t(v+'/'+s)}}
+      return o}""")
+    check("全画面で、はみ出し・字切れなし", bad == [], bad)
+    a.tab("score")
+    check("履歴を消すボタンは高さ44以上", a.js("()=>[...document.querySelectorAll('[data-hdel]')].every(e=>e.offsetHeight>=44)"))
+    check("エラーなし", a.errors == [], a.errors)
+    a.close()
+
+
+@test
 def stale_v74(b, base):
     """v74：前の日のラウンドの記録が残ったまま打ち始めて、2日分が混ざるのを防ぐ"""
     a = App(b, base, width=360).open()
@@ -2240,12 +2259,12 @@ def quick_v73(b, base):
         n1 = a.js("H(1).shots.length")
         a.tap(".sug [data-arrive]")
         a.tap(".sug [data-arrive]")
-        seq.append(a.js("()=>openShot(H(1))!==null") and a.js("H(1).shots.length") == n1)
+        seq.append(a.js("()=>openShot(H(1))!==null") and a.js("H(1).shots.length") == n1 and "もう一度押して" in a.status())
         a.wait(1600)
         a.tap(".sug [data-arrive]")
         seq.append(a.js("()=>openShot(H(1))===null&&H(1).shots.length") == n1)
         a.wait(1600)
-    check("3打続けて：ボタンが見える範囲にあり、二度押しは効かず、1.5秒たてば到着になる", all(x is True for x in seq), seq)
+    check("3打続けて：ボタンが見える範囲にあり、二度押しは効かず（知らせが出る）、1秒たてば到着になる", all(x is True for x in seq), seq)
     check("打数と番手が勧めどおり", a.js("strokes(H(1))") == 4 and a.js("H(1).shots.slice(1).every(s=>s.r==='ok'&&s.sw==='h'&&R.clubs.some(c=>c.name===s.c))"))
     check("残り距離の入力欄が、画面を送らずに見える", a.js(VIS, "#fix") is True and a.count("#fix") == 1)
     a.g.fill("#fix", "95")
@@ -2278,6 +2297,10 @@ def quick_v73(b, base):
     check("GPSをオンにすると、GPSの行に戻り、手入力の欄は1つだけ", a.count("#fix") == 1 and "グリーン中央まで" in a.text("#gpsline"), a.text("#gpsline"))
     a.js("()=>{setCourse('adoniso');R.cur=2;save();render()}")
     check("座標の無いホールは、GPSがオンでも手入力の欄が上にある", a.count("#fix") == 1 and a.js("document.getElementById('fix').getBoundingClientRect().top<document.querySelector('.sug').getBoundingClientRect().top"))
+    a.js("()=>{setCourse('twinlakes');R.gps=false;R.holes={};save();render()}")
+    two = a.js("""()=>D.map((d,i)=>{R.cur=i+1;render();return [d.club||'',[...document.querySelectorAll('[data-rec]')].map(e=>e.dataset.rec).join('/')]})""")
+    check("ツインレイクスの全ホールのティーで、勧めの番手のボタンが出る（2本の勧めは2つ）", all(x[1] for x in two) and any("/" in x[1] for x in two), two)
+    check("「9I以下は不可」の 9I には、お勧めの印もボタンも付けない", any("不可" in x[0] and x[1] == "5U/7I" for x in two) and a.js("""()=>{R.cur=D.findIndex(d=>/不可/.test(d.club||''))+1;render();return [...document.querySelectorAll('.clubs .rec')].map(e=>e.dataset.club).sort().join()}""") == "5U,7I", two)
     check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
     a.close()
 
