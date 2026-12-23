@@ -846,6 +846,7 @@ function loadBackup() {
 }
 
 document.addEventListener("click", async (e) => {
+  U.tapAt = Date.now(); // v77：新しい版への読み直しを、操作の直後は待つ
   // お試しモード：ホール図をタップした場所に立つ
   const svg = e.target.closest && e.target.closest("svg[data-hm]");
   if (svg && DEMO && R.gps) {
@@ -1067,10 +1068,16 @@ if ("serviceWorker" in navigator) {
 if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!reloaded) {
-      reloaded = true;
-      location.reload();
-    }
+    if (reloaded) return;
+    reloaded = true;
+    // v77：入力の途中や、押した直後（5秒以内）は待つ。打数などの記録は押すたびに保存ずみなので、消えるのは入力中の字だけ
+    const go = () => {
+      const e = document.activeElement,
+        typing = e && /^(INPUT|TEXTAREA)$/.test(e.tagName) && e.value !== "" && !e.readOnly;
+      if (document.visibilityState === "visible" && (typing || Date.now() - (U.tapAt || 0) < 5000)) setTimeout(go, 1000);
+      else location.reload();
+    };
+    go();
   });
 }
 

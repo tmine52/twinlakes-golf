@@ -302,7 +302,15 @@ function bandTable(t, k) {
     t +
     "</th><th>番手</th></tr></thead><tbody>" +
     bands(k)
-      .map((x) => "<tr><td>" + x[0] + '</td><td style="font-weight:700">' + esc(x[1]) + "</td></tr>")
+      .map((x) => {
+        const c = R.clubs.find((y) => y.name === x[1]),
+          g = c && distGaps().find((y) => y.name === c.name && y.sw === R.swing && y.now > y.y);
+        // v77：設定が練習の記録より10Y以上長い番手は、記録の距離も出す
+        return (
+          "<tr><td>" + x[0] + '</td><td><b>' + esc(x[1]) + "</b>" +
+          (g ? '<br><small style="color:var(--danger)">記録では約' + g.y + "Y</small>" : "") + "</td></tr>"
+        );
+      })
       .join("") +
     "</tbody></table></div>"
   );
@@ -311,11 +319,13 @@ function bandTable(t, k) {
 /** アドバイス：残り距離から番手を選ぶ表と、池・谷越えの決まり、コースのメモ */
 function adviceChart() {
   return (
-    '<section class="card"><div class="h">残り距離から番手を選ぶ</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:start">' +
+    '<section class="card"><div class="h">残り距離から番手を選ぶ（' + SWING[R.swing] + 'の距離）</div>' +
+    choiceRow(SWING, "swing", R.swing, 44) + // v77：どの振りの距離か分かるように、切り替えも付ける
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:start">' +
     bandTable("FW", "fw") +
     bandTable("浅いラフ", "light") +
     "</div>" +
-    note("深いラフは距離に関係なくSWかAWで出します。30Y以内はSWかAWで寄せます。") +
+    note("深いラフは距離に関係なくSWかAWで出します。30Y以内はSWかAWで寄せます。振りを変えると、ホール画面の勧めも変わります。赤い字は、設定が練習の記録より10Y以上長い番手です。") +
     '</section><section class="card"><div class="h">池・谷を越える時だけ</div><div style="font-size:15px;line-height:1.6">' +
     "距離は転がり込みです。越える距離に<b>20Yを足して</b>番手を選びます（仮のルール）。" +
     (CO.notes || []).map((x) => "<br>" + esc(x)).join("") +
