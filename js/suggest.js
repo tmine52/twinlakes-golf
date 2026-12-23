@@ -25,11 +25,12 @@ function ng(c, h) {
   return false;
 }
 
-/** 球の場所を考えた目安の距離（選んでいるスイングの距離。浅いラフは1割引、深いラフとバンカーは半分） */
-function eff(c, h) {
+/** 球の場所を考えた目安の距離（浅いラフは1割引、深いラフとバンカーは半分）。sw を渡すとその振り、無ければ選んでいるスイングの距離 */
+function eff(c, h, sw) {
   const k = lieOf(h),
+    y = swDist(c, sw || R.swing),
     f = k === "light" ? 0.9 : k === "deep" || k === "bunker" ? 0.5 : 1;
-  return f === 1 ? cd(c) : Math.round((cd(c) * f) / 5) * 5;
+  return f === 1 ? y : Math.round((y * f) / 5) * 5;
 }
 
 /** v67：番手を選ぶときの距離（「キャリーで選ぶ」ならキャリー、ふだんは合計）。浅いラフは1割引 */

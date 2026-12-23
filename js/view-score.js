@@ -22,6 +22,143 @@ function textBox(id, text, label) {
   );
 }
 
+/* ---- v69：ラウンドの振り返り ----
+ * 今のラウンドと、履歴の1回分の両方で使う。計算に使うのは、ホールごとの内訳（record.js の roundRows と同じ形）だけ
+ */
+
+/** ホールの打数を、計画（マイパー・上限）と比べた印。計画の無いコースは "" 。"my" マイパー以内／"lim" 上限以内／"over" 上限超え */
+function holeMark(co, n, s) {
+  const d = co && co.holes[n - 1];
+  if (!d || !co.mypar || s == null) return "";
+  return s <= d.p + co.mypar ? "my" : s <= (d.goal || d.p + 2) ? "lim" : "over";
+}
+
+const MARK_TEXT = { my: "◎", lim: "○", over: "▲" };
+const MARK_COLOR = { my: "var(--good)", lim: "var(--fg)", over: "var(--danger)" };
+
+/** ±の付いた数（0 は ±0） */
+function signN(n) {
+  return n > 0 ? "+" + n : n < 0 ? "−" + -n : "±0";
+}
+
+/** 振り返りの数字。rows：ホールごとの内訳、co：コース（分からなければ null） */
+function reviewOf(rows, co, live) {
+  const sum = (f) => rows.reduce((a, r) => a + (f(r) || 0), 0),
+    put = rows.filter((r) => r.pt != null && r.pt > 0),
+    three = put.filter((r) => r.pt >= 3),
+    marks = { my: [], lim: [], over: [] };
+  rows.forEach((r) => {
+    const m = holeMark(co, r.n, r.s);
+    if (m) marks[m].push(r.n);
+  });
+  const t = sum((r) => r.s),
+    par = sum((r) => r.p),
+    done = {};
+  // 途中のホール（まだカップに入っていない）は、見こみの計算では「残り」に数える
+  const fin = rows.filter((r) => !(live && unfinished(r.n))),
+    base = fin.reduce((a, r) => a + r.s, 0);
+  fin.forEach((r) => (done[r.n] = 1));
+  const rest = co ? co.holes.map((d, i) => ({ d, n: i + 1 })).filter((x) => !done[x.n]) : [];
+  return {
+    n: rows.length,
+    t,
+    par,
+    putts: sum((r) => r.pt),
+    putHoles: put.length,
+    three: three.map((r) => r.n),
+    extra: three.reduce((a, r) => a + r.pt - 2, 0), // 2パットを超えた分
+    ob: sum((r) => r.ob),
+    obHoles: rows.filter((r) => r.ob).map((r) => r.n),
+    bunker: sum((r) => r.bk),
+    miss: sum((r) => r.ms),
+    marks,
+    byPar: [3, 4, 5]
+      .map((p) => {
+        const v = rows.filter((r) => r.p === p);
+        return v.length ? { p, n: v.length, avg: v.reduce((a, r) => a + r.s, 0) / v.length } : null;
+      })
+      .filter(Boolean),
+    rest: rest.length,
+    restBogey: base + rest.reduce((a, x) => a + x.d.p + 1, 0), // 残りを全部ボギーなら
+    restDouble: base + rest.reduce((a, x) => a + x.d.p + 2, 0), // 残りを全部ダブルボギーなら
+  };
+}
+
+/** 振り返りの中身（live：ラウンドの途中の見こみも出す） */
+function reviewHtml(rows, co, live) {
+  if (!rows.length) return "";
+  const v = reviewOf(rows, co, live),
+    H_ = (a) => a.join("・") + "番",
+    li = (t) => '<p class="note" style="color:var(--fg)">・' + t + "</p>";
+  let o = "";
+  if (live && v.rest)
+    o +=
+      '<p style="margin:0;font-weight:700" id="pace">残り' +
+      v.rest +
+      "ホールを全部ボギーなら " +
+      v.restBogey +
+      "、ダブルボギーなら " +
+      v.restDouble +
+      "</p>";
+  o += li(
+    v.n + "ホールで " + v.t + "打（パーより " + signN(v.t - v.par) + "）。" +
+      v.byPar.map((x) => "パー" + x.p + "の平均 " + x.avg.toFixed(1)).join("、"),
+  );
+  if (co && co.mypar)
+    o += li(
+      '<b style="color:var(--good)">◎ マイパー以内 ' + v.marks.my.length + "</b>、○ 上限以内 " + v.marks.lim.length +
+        '、<b style="color:var(--danger)">▲ 上限超え ' + v.marks.over.length + "</b>" +
+        (v.marks.over.length ? "（" + H_(v.marks.over) + "）" : ""),
+    );
+  if (v.putHoles)
+    o += li(
+      "パット " + v.putts + "（1ホール平均 " + (v.putts / v.putHoles).toFixed(1) + "）。" +
+        (v.three.length
+          ? "3パット以上 " + v.three.length + "ホール（" + H_(v.three) + "）。全部2パットなら " + v.extra + "打少ない"
+          : "3パット以上はありません"),
+    );
+  o += li(
+    v.ob
+      ? "OB・池・ロスト・前進 " + v.ob + "回（" + H_(v.obHoles) + "）。1回で、およそ2打（打ち直しと1打罰）"
+      : "OB・池・ロストはありません",
+  );
+  if (v.bunker || v.miss) o += li("バンカーから " + v.bunker + "打、空振り " + v.miss + "回");
+  return o;
+}
+
+/** 今のラウンドの振り返りの枠 */
+function reviewCard() {
+  const rows = roundRows();
+  return rows.length ? card("ラウンドの振り返り", reviewHtml(rows, CO, true), ' id="review"') : "";
+}
+
+/** 履歴の1回分の、ホールごとの内訳（日付を押すと開く） */
+function histDetail(x) {
+  const r = histRound(x),
+    co = courseList().find((c) => c.name === r.course) || null;
+  if (!r.rows.length) return '<p class="note">この回は、ホールごとの打数が残っていません（合計だけの記録です）。</p>';
+  return (
+    '<div class="h">' + esc(x.date) + " " + esc(r.course) + "（" + r.t + "打）</div>" +
+    reviewHtml(r.rows, co, false) +
+    '<div style="overflow-x:auto"><table style="font-size:14px"><thead><tr><th>H</th><th>Par</th><th>打数</th><th>差</th><th>パット</th><th>OB</th></tr></thead><tbody>' +
+    r.rows
+      .map((h) => {
+        const m = holeMark(co, h.n, h.s);
+        return tableRow([
+          h.n,
+          h.p,
+          m ? '<b style="color:' + MARK_COLOR[m] + '">' + h.s + " " + MARK_TEXT[m] + "</b>" : h.s,
+          signN(h.s - h.p),
+          h.pt == null ? "-" : h.pt,
+          h.ob || "-",
+        ]);
+      })
+      .join("") +
+    "</tbody></table></div>" +
+    '<button class="ghost" data-hcopy="' + esc(x.id) + '">この回の結果をコピー</button>'
+  );
+}
+
 /** 「スコア」画面を描く */
 function scoreView() {
   // a番〜b番の行と、その合計を作る
@@ -37,7 +174,11 @@ function scoreView() {
         [
           i,
           D[i - 1].p,
-          v == null ? "-" : v,
+          v == null
+            ? "-"
+            : ((m) => (m ? '<b style="color:' + MARK_COLOR[m] + '">' + v + " " + MARK_TEXT[m] + "</b>" : v))(
+                holeMark(CO, i, v), // v69：計画のあるコースは、マイパー・上限と比べた印
+              ),
           h && h.putts ? h.putts : "-",
           s.bunker || "-",
           s.miss || "-",
@@ -64,7 +205,10 @@ function scoreView() {
     sum("OUT", o.t) +
     i.html +
     sum("IN", i.t) +
-    '</tbody></table><p class="note">Bはバンカーの打数、空は空振りです。行をタップするとそのホールを開きます。</p></section>' +
+    '</tbody></table><p class="note">Bはバンカーの打数、空は空振りです。行をタップするとそのホールを開きます。' +
+    (CO.mypar ? "◎はマイパー以内、○は上限以内、▲は上限超えです。" : "") +
+    "</p></section>" +
+    reviewCard() +
     exportBox() +
     feelStats() +
     histBox();
@@ -193,11 +337,17 @@ function histBox() {
       "<div><small>" + label + '</small><div style="font-weight:700;font-size:20px">' + v + "</div></div>";
   const rows = L.map((x) =>
     tableRow([
-      '<span style="white-space:nowrap">' +
+      // v69：押すと、ホールごとの内訳を開く
+      '<button class="ghost" style="width:100%;min-height:44px;padding:2px 4px;font-size:14px;line-height:1.25" data-hopen="' +
+        esc(x.id) +
+        '" aria-expanded="' +
+        (U.hopen === x.id) +
+        '"><span style="white-space:nowrap">' +
         esc(x.date.slice(5)) +
+        (U.hopen === x.id ? " ▲" : " ▼") +
         "</span><br><small>" +
         esc(histCourse(x).slice(0, 6)) +
-        "</small>",
+        "</small></button>",
       x.t + (x.n < 18 ? "<small>（" + x.n + "H）</small>" : ""),
       x.a.putts,
       x.a.bunker,
@@ -208,7 +358,12 @@ function histBox() {
         '">' +
         (U.hdel === x.id ? "消す" : "×") +
         "</button>",
-    ]),
+    ]) +
+    (U.hopen === x.id
+      ? '<tr id="hdetail"><td colspan="7" style="text-align:left;background:var(--bg)"><div style="display:grid;gap:6px">' +
+        histDetail(x) +
+        "</div></td></tr>"
+      : ""),
   ).join("");
   const slim = slimCount();
   return (
@@ -240,7 +395,7 @@ function histBox() {
         ) +
         "</div><table><thead><tr><th>日付</th><th>打数</th><th>パ</th><th>B</th><th>空</th><th>OB</th><th></th></tr></thead><tbody>" +
         rows +
-        '</tbody></table><p class="note">平均とベストは18ホール記録したラウンドだけで計算します。' +
+        '</tbody></table><p class="note">日付を押すと、ホールごとの内訳と振り返りが出ます。平均とベストは18ホール記録したラウンドだけで計算します。' +
         (names.length > 1 && !pick
           ? "パーのちがうコースが混ざるので、コースを選ぶと比べやすくなります。"
           : "") +

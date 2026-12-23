@@ -23,7 +23,7 @@ function holeView() {
         ) +
         '<button class="ghost" data-gopro="1">プロ動画のポイントを見る</button>' +
         // v59：当日の準備があるコースは、準備の画面へのボタンも出す
-        (CO.prep
+        (CO.prep && !(CO.prep.date < ymd()) // v68：その日が過ぎたら出さない（アドバイスの「当日準備」には残る）
           ? '<button class="ghost" data-goprep="1" style="margin-top:6px">' +
             esc(CO.prep.title) +
             "を見る</button>"

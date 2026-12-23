@@ -64,6 +64,23 @@ function clubTap(name) {
   editClub(i, name);
 }
 
+/** v68：1打の見こみの残り（打つ前の残り − その番手・その振りの目安）。番手が分からなければ null */
+function guessRem(s) {
+  const c = s && R.clubs.find((x) => x.name === s.c);
+  return c ? Math.max(0, s.before - eff(c, { lie: s.lie }, s.sw)) : null;
+}
+
+/**
+ * v68：最後の打の番手・振りを直したとき、残りの見こみも直す。
+ * old は直す前の見こみ。残りを手入力やGPSで直してあれば（見こみとちがう値なら）、その値を残す
+ */
+function reguess(h, s, old) {
+  if (h.shots[h.shots.length - 1] !== s || s.r !== "ok" || fixPos() || h.green) return;
+  if (old != null && h.rem !== old) return;
+  const g = guessRem(s);
+  if (g != null) h.rem = g;
+}
+
 /** 1打を記録する（番手 c で、ふつうに打てた1打として） */
 function shot(c) {
   const n = R.cur,
@@ -106,7 +123,12 @@ function shot(c) {
 function arrive(h, lie) {
   if (lie) h.lie = lie;
   h.arr = h.shots.length;
+  const s = h.shots[h.shots.length - 1],
+    had = !s || !!s.dist;
   markBall(h);
+  // v68：グリーンの座標が無いホールは、残りを「打つ前の残り − 実測」にする（残りを手入力で直してあれば、そのまま）
+  if (!had && s.dist && s.r === "ok" && !D[R.cur - 1].gc && h.rem === guessRem(s))
+    h.rem = Math.max(0, s.before - s.dist);
   const p = fixPos();
   if (p) {
     h.anc = p;
@@ -134,8 +156,8 @@ function setResult(i, k) {
     s.r = "ok";
     s.pen = 0;
     if (last) {
-      const c = R.clubs.find((x) => x.name === s.c);
-      if (!fixPos() && c) h.rem = Math.max(0, s.before - eff(c, { lie: s.lie }));
+      const g = guessRem(s);
+      if (!fixPos() && g != null) h.rem = g;
       if (h.arr === h.shots.length) h.arr = null;
       h.lie = "fw";
     }
@@ -193,7 +215,9 @@ function editSwing(sw) {
     i = slotOf(h),
     s = h.shots[i];
   if (!s || !SWING[sw]) return;
+  const old = guessRem(s);
   s.sw = sw;
+  reguess(h, s, old); // v68：残りの見こみも、直した振りの距離に
   save();
   render();
   say(strokeNo(h, i) + "打目の振りを" + SWING[sw] + "にしました。", 2500);
@@ -205,10 +229,13 @@ function editClub(i, name) {
     s = h.shots[i],
     c = R.clubs.find((x) => x.name === name);
   if (!s || !c) return;
+  const old = s.r === "add" ? s.before : guessRem(s);
   s.c = name;
-  if (s.r === "add") s.r = "ok"; // 番手なしの1打に、番手を付けた
-  if (i === h.shots.length - 1 && s.r === "ok" && !fixPos())
-    h.rem = Math.max(0, s.before - eff(c, { lie: s.lie }));
+  if (s.r === "add") {
+    s.r = "ok"; // 番手なしの1打に、番手を付けた
+    if (!s.sw) s.sw = R.swing;
+  }
+  reguess(h, s, old);
   save();
   render();
   say(strokeNo(h, i) + "打目を" + name + "にしました。", 2500);

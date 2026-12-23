@@ -1727,7 +1727,6 @@ const GDR_LEVELS = [
   },
 ];
 
-/** 1球ずつの記録にならべる（練習とコース）。k："練習"／"コース"、full：フルスイングか、miss：ミスの球か、mk：ミスの種類、curve：曲がり */
 /** v67：番手・振りごとの「キャリー ÷ 合計」の真ん中（キャリーと合計の両方を言った、ミスでない球。キャリーが合計より長い球は外す）。キー「番手|振り」と「番手|*」 */
 let CARRY_ST = null;
 function carryStats() {
@@ -1747,6 +1746,7 @@ function carryStats() {
   return CARRY_ST;
 }
 
+/** 1球ずつの記録にならべる（練習とコース）。k："練習"／"コース"、full：フルスイングか、miss：ミスの球か、mk：ミスの種類、curve：曲がり */
 function clubShots() {
   const o = [];
   PRACTICE.forEach((p) =>
@@ -1921,11 +1921,16 @@ function trendSvg(ss, c) {
         Math.round(s.med) +
         "</text>";
   });
-  dates.forEach(
-    (d) =>
-      (g +=
-        '<text class="lb" x="' + X(d) + '" y="' + (H - 5) + '" text-anchor="middle">' + md(d) + "</text>"),
-  );
+  // v68：日付が重ならないように間引く（いちばん新しい日から数え、30以上あいたものだけ。最初の日は、重ならなければ出す）
+  let lastX = Infinity;
+  dates
+    .slice()
+    .reverse()
+    .forEach((d) => {
+      if (lastX - X(d) < 30) return;
+      lastX = X(d);
+      g += '<text class="lb" x="' + X(d) + '" y="' + (H - 5) + '" text-anchor="middle">' + md(d) + "</text>";
+    });
   return (
     '<svg class="trend" viewBox="0 0 ' +
     W +

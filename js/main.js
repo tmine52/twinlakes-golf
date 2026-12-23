@@ -84,6 +84,22 @@ function scoreBar() {
 
 /* ---- ボタンの処理 ---- */
 
+/** v68：番手の距離を入れ直したとき、その番手のキャリーと仮の値の表示だけを新しくする（画面は作り直さない＝入力の続きができる） */
+function refreshDist(i) {
+  const c = R.clubs[i],
+    row = document.querySelectorAll(".cyrow")[i];
+  if (!c || !row) return;
+  ["f", "h", "w"].forEach((sw, k) => (row.children[k + 1].textContent = "キャリー約" + carryOf(c, sw)));
+  R.clubs.forEach((x, j) => {
+    const h = document.querySelector('[data-half="' + j + '"]'),
+      w = document.querySelector('[data-waist="' + j + '"]');
+    if (h) h.placeholder = halfOf(x) + "（仮）";
+    if (w) w.placeholder = waistOf(x) + waistMark(x);
+    const r = document.querySelectorAll(".cyrow")[j]; // 腰高の推定は、隣の番手の距離でも変わる
+    if (r) r.children[3].textContent = "キャリー約" + carryOf(x, "w");
+  });
+}
+
 /** 今の1打の感触（k: dir＝方向 / hit＝当たり）を付ける。同じものをもう一度押すと取り消す */
 function setFeel(k, v) {
   const h = H(R.cur),
@@ -472,6 +488,21 @@ const ON_CLICK = {
     save();
     render();
   },
+  hopen(a) {
+    // v69：履歴の1回分の内訳を開く・閉じる
+    U.hopen = U.hopen === a.hopen ? null : a.hopen;
+    render();
+  },
+  async hcopy(a) {
+    const x = (R.hist || []).find((y) => y.id === a.hcopy);
+    if (!x) return;
+    try {
+      await navigator.clipboard.writeText(roundText(histRound(x)));
+      say(x.date + "の結果をコピーしました。", 3000);
+    } catch (er) {
+      say("コピーできませんでした。", 3000);
+    }
+  },
   hundo() {
     const d = R.hdelLast;
     if (!d || !d.e) return;
@@ -697,7 +728,7 @@ function loadBackup() {
   U.bkArm = false;
   applyBackup(o);
   U.bkText = "";
-  U.bkInfo = "読み込みました。" + backupSummary(o);
+  U.bkInfo = "読み込みました。" + backupSummary(o) + (U.clubNote ? "。" + U.clubNote : "");
   render();
   say("控えを読み込みました。", 4000);
 }
@@ -832,6 +863,7 @@ document.addEventListener("change", (e) => {
     }
     c.waist = Math.round(v);
     save();
+    refreshDist(wi);
     say(c.name + "の腰高を" + c.waist + "Yにしました。", 2500);
     return;
   }
@@ -853,6 +885,7 @@ document.addEventListener("change", (e) => {
     }
     c.half = Math.round(v);
     save();
+    refreshDist(hi);
     say(c.name + "のハーフを" + c.half + "Yにしました。", 2500);
     return;
   }
@@ -866,6 +899,7 @@ document.addEventListener("change", (e) => {
   }
   R.clubs[i].dist = Math.round(v);
   save();
+  refreshDist(i);
   say(R.clubs[i].name + "を" + R.clubs[i].dist + "Yにしました。", 2500);
 });
 

@@ -211,9 +211,45 @@ function cy(c) {
   return carryOf(c, R.swing);
 }
 
+/** v68：その番手を、振り sw（"f"／"h"／"w"）で打ったときの距離 */
+function swDist(c, sw) {
+  return sw === "h" ? halfOf(c) : sw === "w" ? waistOf(c) : c.dist;
+}
+
 /** 番手の勧めに使う距離（選んでいるスイングの距離） */
 function cd(c) {
-  return R.swing === "h" ? halfOf(c) : R.swing === "w" ? waistOf(c) : c.dist;
+  return swDist(c, R.swing);
+}
+
+/**
+ * v68：世代 from の番手の一覧を、今の世代に合わせる（起動のときと、古い控えを読み込んだときに使う）。
+ * そのあとの世代で測り直した番手だけ距離を変え、ほかの番手はそのまま。変えたら U.clubNote に知らせの文を入れる
+ */
+function upgradeClubs(from) {
+  const ch = [],
+    labels = [];
+  CLUB_UPDS.filter((u) => u.cv > from).forEach((u) => {
+    const n0 = ch.length;
+    (u.list || []).forEach(([name, d]) => {
+      const c = R.clubs.find((k) => k.name === name);
+      if (c && c.dist !== d) {
+        ch.push(name + " " + c.dist + "→" + d + "Y");
+        c.dist = d;
+      }
+    });
+    // ハーフ：本人が入れていない番手だけ（入れていなければ、今まではフルの9割を使っていた）
+    (u.half || []).forEach(([name, d]) => {
+      const c = R.clubs.find((k) => k.name === name);
+      if (c && !(c.half > 0)) {
+        ch.push(name + " ハーフ " + halfOf(c) + "→" + d + "Y");
+        c.half = d;
+      }
+    });
+    const lb = u.label || CLUB_UPD_LABEL;
+    if (ch.length > n0 && !labels.includes(lb)) labels.push(lb);
+  });
+  if (ch.length) U.clubNote = labels.join("・") + "の結果で、番手の距離を変えました：" + ch.join("・");
+  return ch.length;
 }
 
 /** 保存してある記録を読み込む */
@@ -231,30 +267,7 @@ function load() {
       if (x.cv !== CV) {
         if (x.cv >= 2 && x.cv < CV && Array.isArray(R.clubs)) {
           // 世代2以上：そのあとの世代で測り直した番手だけ距離を変える（ほかの番手は、端末で直した値のまま）
-          const ch = [],
-            labels = [];
-          CLUB_UPDS.filter((u) => u.cv > x.cv).forEach((u) => {
-            const n0 = ch.length;
-            (u.list || []).forEach(([name, d]) => {
-              const c = R.clubs.find((k) => k.name === name);
-              if (c && c.dist !== d) {
-                ch.push(name + " " + c.dist + "→" + d + "Y");
-                c.dist = d;
-              }
-            });
-            // ハーフ：本人が入れていない番手だけ（入れていなければ、今まではフルの9割を使っていた）
-            (u.half || []).forEach(([name, d]) => {
-              const c = R.clubs.find((k) => k.name === name);
-              if (c && !(c.half > 0)) {
-                ch.push(name + " ハーフ " + halfOf(c) + "→" + d + "Y");
-                c.half = d;
-              }
-            });
-            const lb = u.label || CLUB_UPD_LABEL;
-            if (ch.length > n0 && !labels.includes(lb)) labels.push(lb);
-          });
-          if (ch.length)
-            U.clubNote = labels.join("・") + "の結果で、番手の距離を変えました：" + ch.join("・");
+          upgradeClubs(x.cv);
         } else R.clubs = defClubs();
         R.cv = CV;
         save();

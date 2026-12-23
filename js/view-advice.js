@@ -193,6 +193,9 @@ function advicePrep() {
     "/" +
     all +
     "。押すと ✓ が付きます（もう一度押すと外れます）。</p>" +
+    (p.date < ymd() // v68：終わったラウンド
+      ? '<p class="note" id="prepdone" style="font-weight:700">このラウンドの日は過ぎました。チェックとメモは残してあります。</p>'
+      : "") +
     '<p class="note" style="font-weight:700">いちばん大事：傾斜の打ち方（このページのいちばん下）。練習場でも、ボールの位置と短く・長く持つのを確かめておきます。</p>' +
     '<div class="h" style="margin-top:8px">時刻</div>' +
     '<table class="swt" style="font-size:14px">' +

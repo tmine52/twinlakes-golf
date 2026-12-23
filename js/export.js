@@ -178,6 +178,9 @@ function backupText() {
     ver: APP_VER,
     at: new Date().toISOString(),
     data: {
+      cv: R.cv, // v68：番手の一覧の世代（古い控えを読んだとき、測り直した番手を今の距離に合わせる）
+      gl: R.gl || {}, // v68：覚えたゴルフ用語
+      pick: R.pick,
       clubs: R.clubs,
       hist: R.hist || [],
       courses: R.courses || {},
@@ -441,6 +444,13 @@ function readBackup(txt) {
   const d = j.data,
     isId = (k) => /^[a-z0-9]{1,24}$/.test(k),
     o = { at: cleanStr(j.at, 30).slice(0, 10), clubs: [], courses: {}, fix: {}, rounds: {} };
+  // v68：番手の世代。書いてない前の控え（v67 まで）は、控えを取った版から決める
+  const ver = Number((/^v(\d{1,4})$/.exec(j.ver) || [])[1]) || 0;
+  o.cv = cleanInt(d.cv, 2, CV) || (ver >= 66 ? 6 : ver >= 38 ? 5 : ver >= 35 ? 4 : ver >= 34 ? 3 : 2);
+  o.pick = cleanKey(d.pick, PICK);
+  o.gl = {};
+  if (d.gl && typeof d.gl === "object" && !Array.isArray(d.gl))
+    GLOSSARY.forEach((g) => d.gl[g[0]] && (o.gl[g[0]] = 1));
   const seen = {},
     rawClubs = Array.isArray(d.clubs) ? d.clubs.slice(0, 20) : [];
   rawClubs.forEach((c) => {
@@ -557,7 +567,13 @@ function backupSummary(o) {
  */
 function applyBackup(o) {
   const known = (id) => COURSES.some((c) => c.id === id) || !!(R.courses && R.courses[id]);
-  if (o.clubs.length && !o.clubsBad) R.clubs = o.clubs;
+  if (o.clubs.length && !o.clubsBad) {
+    R.clubs = o.clubs;
+    U.clubNote = "";
+    upgradeClubs(o.cv); // v68：古い控えなら、そのあとに測り直した番手だけ今の距離に合わせる
+  }
+  R.gl = Object.assign(R.gl || {}, o.gl); // v68：覚えた用語は、足し合わせる
+  if (o.pick) R.pick = o.pick;
   R.courses = Object.assign(R.courses || {}, o.courses);
   // v55：プロのアドバイスのチェックは、日ごとに足す（同じ日・同じ動画は控えのほうで上書き）
   if (o.pc && Object.keys(o.pc).length) {
