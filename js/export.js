@@ -137,6 +137,7 @@ async function copyResult() {
     say("コピーしました。チャットに貼り付けて送れます。", 3000);
   } catch (e) {
     U.rtext = true;
+    U.view = "score"; // v74：枠はスコア画面にあるので、ホール画面から押したときも見えるように
     render();
     say("下の枠を長押ししてコピーしてください。", 3500);
   }

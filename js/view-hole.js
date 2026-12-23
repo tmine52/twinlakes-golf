@@ -12,6 +12,7 @@ function holeView() {
     d = D[n - 1],
     h = H(n);
   app.innerHTML =
+    staleCard() +
     holeNav(n) +
     // v55：ラウンドの始め（1番で、まだ1打もない）に、プロの動画のポイントを見直すボタン
     (n === 1 && !roundSummary().n && typeof PRO_TIPS !== "undefined"
@@ -49,6 +50,33 @@ function holeView() {
       : '<section class="card"><div class="h">操作の練習</div>' +
         note("お試しモードでは、本番の記録を変えずに、番手・到着・OB などを試せます。") +
         '<button class="ghost" data-demo="on" style="width:100%">お試しモードを始める</button></section>');
+}
+
+/** 前の日のラウンドの記録が、今のラウンドとして残っているか（残っていれば、その日付） */
+function staleRound() {
+  const d = roundSummary().n ? roundDate() : null;
+  return d && d < ymd() && R.staleOk !== ymd() ? d : null;
+}
+
+/** v74：前の日の記録が残っているときの知らせ。気づかずに打ち始めると、2日分が1つのラウンドに混ざるため */
+function staleCard() {
+  const d = DEMO ? null : staleRound();
+  if (!d) return "";
+  const m = roundSummary();
+  return (
+    '<section class="card" id="stale" style="border:2px solid var(--danger)"><p style="margin:0;font-weight:700">' +
+    esc(md(d)) +
+    " のラウンドの記録（" +
+    m.n +
+    "ホール・" +
+    m.t +
+    '打）が残っています。</p><p class="note">このまま打つと、' +
+    esc(md(d)) +
+    " の記録に足されます。</p>" +
+    '<button class="act" data-stale="new">履歴に残して、新しいラウンドを始める</button>' +
+    '<div class="two"><button class="ghost" data-rcopy="1">結果をコピー</button>' +
+    '<button class="ghost" data-stale="keep">この記録の続きを入れる</button></div></section>'
+  );
 }
 
 /** ホール画面のいちばん上の、コースの選択欄 */

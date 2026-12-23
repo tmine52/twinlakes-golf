@@ -482,6 +482,17 @@ const ON_CLICK = {
   hsave() {
     saveRound();
   },
+  stale(a) {
+    // v74：前の日の記録が残っているとき
+    if (a.stale === "new") {
+      saveRound(true);
+      newRound();
+      say("前の記録を履歴に残して、新しいラウンドを始めました。", 4000);
+    } else R.staleOk = ymd(); // 今日はもう聞かない
+    save();
+    render();
+    window.scrollTo(0, 0);
+  },
   hnew() {
     if (!U.hnew) {
       U.hnew = true; // 1回目は確かめるだけ
