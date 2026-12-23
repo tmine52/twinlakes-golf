@@ -984,6 +984,7 @@ def forward_tee(b, base):
 def feel_and_csv(b, base):
     """1打の感触（方向・当たり）と、番手別の傾向・研究用コピー"""
     a = App(b, base, width=360, height=780).open()
+    a.js("()=>{R.swing='f';render()}")
     check("打つ前は感触の欄なし", a.count("[data-fd]") == 0)
     a.hit("1W")
     check("打つと感触の欄", a.count("[data-fd]") == 3 and a.count("[data-fh]") == 4)
@@ -1230,6 +1231,7 @@ def swing_v44(b, base):
     check("ティーでも振りの切り替えと、今日の大振り（0回）が出る", a.count('[data-swing="h"]') == 1
           and "今日の大振り（スリークォーター）：0回" in a.text("#bigsw") and "ホールを移ると、ハーフに戻ります" in a.sug(), a.sug())
     check("ティーの画面がスマホの幅に収まる", a.width_ok())
+    a.tap('[data-swing="f"]')
     a.hit("1W")
     check("スリークォーターで打つと、大振り1回", a.js("R.holes[1].shots[0].sw") == "f" and "1回" in a.text("#bigsw"))
     check("打った打の振りを直す欄が出る", a.count('[data-shotsw]') == 3 and a.js("document.querySelector('[data-shotsw=\"f\"]').className") == "act")
@@ -1340,6 +1342,35 @@ def trend_v46(b, base):
           and rows[-2] == "12/18|120|28%|14 9球に1回|0|13 9球に1回|5 24球に1回|1 120球に1回" and rows[-1].startswith("全体|1182|22%|"), rows)
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
     check("エラーなし", a.errors == [], a.errors)
+    a.close()
+
+
+@test
+def start_half_v85(b, base):
+    """v85：1番はハーフから（新しいスマホ・別の日に切り替えたまま）。横向き・パソコンの幅でも見やすい"""
+    a = App(b, base).open()
+    check("はじめて開いたとき：ハーフ", a.js("R.swing") == "h" and "act" in a.js("document.querySelector('[data-swing=\"h\"]').className"))
+    a.tap('[data-swing="f"]')
+    a.reload()
+    check("今日切り替えたものは、開き直しても残る", a.js("R.swing") == "f")
+    a.js("()=>{R.swd='2026-12-01';save()}")
+    a.reload()
+    check("別の日に切り替えたままなら、1打目の前はハーフに戻す", a.js("R.swing") == "h")
+    a.tap('[data-swing="f"]')
+    a.hit("1W")
+    a.js("()=>{R.swd='2026-12-01';save()}")
+    a.reload()
+    check("ラウンドの途中では、勝手に変えない", a.js("R.swing") == "f" and a.js("strokes(H(1))") == 1)
+    a.close()
+    a = App(b, base, width=844, height=390).open()
+    a.js("()=>{setCourse('tamagawa');R.bkAt=ymd();R.cur=4;H(4).shots=[{c:'1W',r:'ok',pen:0,before:380,lie:'fw',sw:'h'}];H(4).arr=1;H(4).rem=215;render();scrollTo(0,0)}")
+    q = a.js("()=>{const r=e=>document.querySelector(e).getBoundingClientRect();return [r('.sughead').bottom,r('.tabbar').top,r('.tabbar button').height]}")
+    check("横向き：残りと勧めの番手・距離が、下の帯に隠れず最初の画面に入る", q[0] <= q[1] and q[2] >= 44, q)
+    check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
+    a.close()
+    a = App(b, base, width=1280, height=800).open()
+    q = a.js("()=>{const r=e=>document.querySelector(e).getBoundingClientRect();return [r('#scorebar').width,r('main').width,r('#scorebar').left,r('main').left]}")
+    check("パソコンの幅：上の帯と中身の幅・位置がそろう", q[0] == q[1] and q[2] == q[3], q)
     a.close()
 
 
@@ -2913,6 +2944,7 @@ def result_text_for_dojo(b, base):
     """結果の文が、上達道場の読み取り方に合っていること（日付はラウンドの日）"""
     a = App(b, base).open()
     a.seed(phone_state(course="tamagawa", holes={}, cur=1, rid=None))
+    a.js("()=>{R.swing='f';render()}")
     a.hit("1W")
     a.tap('[data-lie="bunker"]')
     a.hit("SW")
@@ -3122,6 +3154,7 @@ def guide_page(b, base):
 
         # アプリ側の値（くらべる相手）
         a = App(b, base).open()
+        a.js("()=>{R.swing='f'}")  # ノートの表はスリークォーター
         want = a.js("""()=>({
           names: COURSES.map(c=>c.name),
           pars: COURSES.map(c=>c.holes.reduce((s,d)=>s+d.p,0)),
