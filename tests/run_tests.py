@@ -2199,6 +2199,54 @@ def review_v69(b, base):
 
 
 @test
+def undo_v81(b, base):
+    """v81：まちがえて新しいラウンドを始めた・打を消したときに、元に戻せる"""
+    a = App(b, base, width=360).open()
+    a.js("""()=>{setCourse('tamagawa');R.hist=[];const h=H(4);R.cur=4;h.shots=[{c:'1W',r:'ob',k:'ob',pen:1,before:380,lie:'fw',sw:'f'},{c:'5U',r:'ok',pen:0,before:380,lie:'fw',sw:'h',dist:150,from:[35.7,139.9],to:[35.701,139.9]},{c:'7I',r:'ok',pen:0,before:230,lie:'light',sw:'h'}];h.arr=2;h.rem=110;R.rdate=ymd();save();render()}""")
+    was = a.js("()=>JSON.stringify([R.holes,R.cur,R.rdate])")
+    # 打を消す → 戻す（最後の打・途中の打）
+    for i in (2, 1, 0):
+        a.tap('[data-ed="%d"]' % i)
+        n = a.js("strokes(H(4))")
+        a.tap("[data-del]")
+        less = a.js("strokes(H(4))")
+        a.tap("[data-delundo]")
+        check("%d番目の打を消しても、元に戻すと全部同じ" % (i + 1), less < n and a.js("()=>JSON.stringify([R.holes,R.cur,R.rdate])") == was, a.js("()=>JSON.stringify(H(4))"))
+    a.tap('[data-ed="1"]')
+    a.tap("[data-del]")
+    a.js("()=>{H(4).rem=77;save();render()}")
+    check("GPSで残りが変わっても、戻すボタンは残る", a.count("[data-delundo]") == 1)
+    a.tap("[data-delundo]")
+    a.js("()=>{H(4).green=true;H(4).putts=2;save();render()}")
+    a.tap('[data-ed="1"]')
+    a.tap("[data-del]")
+    check("グリーンに乗ったあとに消しても、戻すボタンが出る", a.count("[data-delundo]") == 1)
+    a.tap("[data-delundo]")
+    check("戻すと、パットも打もそのまま", a.js("strokes(H(4))") == 6)
+    a.js("w=>{const x=JSON.parse(w);R.holes=x[0];U.edit=null;save();render()}", was)
+    a.tap('[data-ed="1"]')
+    a.tap("[data-del]")
+    a.js("()=>{H(4).putts=1;save();render()}")
+    check("消したあとに何か記録したら、戻すボタンは出ない（新しい記録を消さないため）", a.count("[data-delundo]") == 0 and a.js("undoDel()") is False)
+    a.js("w=>{const x=JSON.parse(w);R.holes=x[0];save();render()}", was)
+    # 新しいラウンド → 戻す
+    a.js("()=>{ON_CLICK.stale({stale:'new'})}")
+    check("新しく始めた直後は、続きに戻すボタンが出る", a.js("roundSummary().n") == 0 and "1ホール・4打" in a.text("#backround"), a.text("#backround"))
+    a.reload()
+    a.tap("[data-backr]")
+    check("開き直したあとでも、続きに戻る。履歴は2件にならない", a.js("()=>JSON.stringify([R.holes,R.cur,R.rdate])") == was and a.js("()=>{saveRound(true);return R.hist.length}") == 1 and a.count("#backround") == 0)
+    a.js("()=>{ON_CLICK.stale({stale:'new'})}")
+    a.tap('[data-club="1W"]')
+    check("新しいほうに記録を入れたら、戻すボタンは消える（混ざらない）", a.count("#backround") == 0 and a.js("backRound()") is False and a.js("roundSummary().t") == 1)
+    a.js("()=>{R.holes={};R.last.at=Date.now()-13*3600000;save();render()}")
+    check("12時間を過ぎたら出さない", a.count("#backround") == 0)
+    a.js("()=>{R.last.at=Date.now();setCourse('adoniso');render()}")
+    check("ほかのコースでは出さない", a.count("#backround") == 0)
+    check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
+    a.close()
+
+
+@test
 def flow_v80(b, base):
     """v80：「コーチ → 使い方」に出てくるボタンや欄の名前が、今の画面に本当にある（画面を直したのに説明が古いままになるのを防ぐ）"""
     a = App(b, base, pos=TA_T1).open()
