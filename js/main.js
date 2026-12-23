@@ -223,6 +223,7 @@ function disarm() {
 const ON_CLICK = {
   /* 画面の切り替え */
   view(a) {
+    if (a.view === "hole" && U.view !== "hole") takeGps(); // v87：別の画面を見ているあいだの位置を入れる
     U.view = a.view;
     disarm();
     render();

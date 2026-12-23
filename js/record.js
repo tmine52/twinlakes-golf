@@ -129,6 +129,7 @@ function arrive(h, lie) {
   // v68：グリーンの座標が無いホールは、残りを「打つ前の残り − 実測」にする（残りを手入力で直してあれば、そのまま）
   if (!had && s.dist && s.r === "ok" && !D[R.cur - 1].gc && h.rem === guessRem(s))
     h.rem = Math.max(0, s.before - s.dist);
+  takeGps(true); // v87
   const p = fixPos();
   if (p) {
     h.anc = p;

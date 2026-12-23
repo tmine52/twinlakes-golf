@@ -190,6 +190,27 @@ function refreshGps() {
   }
 }
 
+/**
+ * v87：ほかの画面（スコア・アドバイスなど）を見ているあいだに届いた位置を、残りに入れる。
+ * 位置が残りに入るのはホール画面で届いたときだけなので、球まで歩くあいだ別の画面を見て、戻ってすぐ「到着」を押すと、
+ * 残りが打つ前の見こみのままだった（立ち止まると、次の位置がしばらく届かない機種がある）。
+ * onlyGuess：残りが見こみのままのときだけ（手で直した残りは変えない）
+ */
+function takeGps(onlyGuess) {
+  const h = H(R.cur),
+    d = D[R.cur - 1],
+    s = h.shots[h.shots.length - 1],
+    p = fixPos();
+  if (DEMO || !p || !d.gc || h.green || yardsTo(p, d.gc) > 1000) return;
+  if (onlyGuess && !(s && s.r === "ok" && h.rem === guessRem(s))) return;
+  const y = playYards(p, d);
+  if (h.shots.length || h.rem != null || y < yards(R.cur) - 20) {
+    G.direct = yardsTo(p, d.gc);
+    G.y = y;
+    h.rem = y;
+  }
+}
+
 /** 現在地が届いたときの処理（残り距離を更新する） */
 function onPos(p) {
   G.err = "";
