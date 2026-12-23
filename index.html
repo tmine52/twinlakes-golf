@@ -63,6 +63,7 @@ main {
   max-width: 640px;
   margin: 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* 中身が長くても、画面の幅より広げない */
   gap: 12px;
   padding-top: 10px;
 }
@@ -183,6 +184,7 @@ main {
   padding: 10px 12px;
   display: grid;
   gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .h {
   font-weight: 700;
@@ -363,6 +365,10 @@ dd {
   align-items: baseline;
   gap: 8px;
 }
+.mhead b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .mhead span {
   color: var(--muted);
   font-size: 14px;
@@ -374,6 +380,7 @@ dd {
   z-index: 4;
   display: grid;
   grid-template-columns: repeat(6, auto);
+  overflow-x: auto; /* 文字を大きくしているときは、横に送れるように */
   gap: 4px;
   padding: 4px 0;
   background: var(--bg);
