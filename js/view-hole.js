@@ -15,25 +15,7 @@ function holeView() {
     staleCard() +
     backCard() +
     holeNav(n) +
-    // v55：ラウンドの始め（1番で、まだ1打もない）に、プロの動画のポイントを見直すボタン
-    (n === 1 && !roundSummary().n && typeof PRO_TIPS !== "undefined"
-      ? '<section class="card"><div class="h">ラウンド前チェック</div>' +
-        note(
-          "「" +
-            esc(PRO_TIPS[0].check.slice(0, 3).join("」「")) +
-            "」…。打つ前にプロの動画のポイントを見直します。",
-        ) +
-        '<button class="ghost" data-gopro="1">プロ動画のポイントを見る</button>' +
-        // v59：当日の準備があるコースは、準備の画面へのボタンも出す
-        (CO.prep && !(CO.prep.date < ymd()) // v68：その日が過ぎたら出さない（アドバイスの「当日準備」には残る）
-          ? '<button class="ghost" data-goprep="1" style="margin-top:6px">' +
-            esc(CO.prep.title) +
-            "を見る</button>"
-          : "") +
-        "</section>" +
-        // v61：控えのあとに新しいラウンドがある（または控えがまだ）なら、控えを促す
-        (bkPending() || !R.bkAt ? bkRemind() : "")
-      : "") +
+    preCard(n) +
     nowCard(n, d, h) +
     gpsCard(h) +
     // v73：GPSがオンでもグリーンの座標が無いホールは、残りを手で入れるので、すぐ下に出す
@@ -51,6 +33,35 @@ function holeView() {
       : '<section class="card"><div class="h">操作の練習</div>' +
         note("お試しモードでは、本番の記録を変えずに、番手・到着・OB などを試せます。") +
         '<button class="ghost" data-demo="on" style="width:100%">お試しモードを始める</button></section>');
+}
+
+/**
+ * ラウンドの始め（1番で、まだ1打もない）に出す案内：プロの動画の見直し（v55）・当日の準備（v59）・控え（v61）。
+ * v82：開くと画面1枚分あり、残り距離と番手が隠れるので、1行に折りたたむ。控えがまだのときは、見出しに赤で出す
+ */
+function preCard(n) {
+  if (n !== 1 || roundSummary().n || typeof PRO_TIPS === "undefined") return "";
+  const need = bkPending() || !R.bkAt;
+  return (
+    '<details class="pre" data-keep="pre"' +
+    (U.keep && U.keep.pre ? " open" : "") +
+    "><summary>ラウンドの前に：動画の見直し" +
+    (need ? '・<b style="color:var(--danger)">控えがまだです</b>' : "") +
+    '</summary><section class="card"><div class="h">ラウンド前チェック</div>' +
+    note(
+      "「" +
+        esc(PRO_TIPS[0].check.slice(0, 3).join("」「")) +
+        "」…。打つ前にプロの動画のポイントを見直します。",
+    ) +
+    '<button class="ghost" data-gopro="1">プロ動画のポイントを見る</button>' +
+    // v59：当日の準備があるコースは、準備の画面へのボタンも出す（v68：その日が過ぎたら出さない）
+    (CO.prep && !(CO.prep.date < ymd())
+      ? '<button class="ghost" data-goprep="1" style="margin-top:6px">' + esc(CO.prep.title) + "を見る</button>"
+      : "") +
+    "</section>" +
+    (need ? bkRemind() : "") +
+    "</details>"
+  );
 }
 
 /** 前の日のラウンドの記録が、今のラウンドとして残っているか（残っていれば、その日付） */
@@ -76,7 +87,7 @@ function staleCard() {
     " の記録に足されます。</p>" +
     '<button class="act" data-stale="new">履歴に残して、新しいラウンドを始める</button>' +
     '<div class="two"><button class="ghost" data-rcopy="1">結果をコピー</button>' +
-    '<button class="ghost" data-stale="keep">この記録の続きを入れる</button></div></section>'
+    '<button class="ghost" data-stale="keep">この続きを入れる</button></div></section>'
   );
 }
 
@@ -466,12 +477,22 @@ function f4Box(n) {
   );
 }
 
+/** このホールのあとに回るホール。18番の次は1番（IN スタート）。もう記録があれば回り終わりなので 0（v82） */
+function afterHole(n) {
+  const m = (n % 18) + 1;
+  return R.holes[m] && touched(R.holes[m]) ? 0 : n === 18 && ![10, 11, 12].every((k) => R.holes[k] && touched(R.holes[k])) ? 0 : m;
+}
+
 /** グリーン上：パットを数える枠。ショットとパットの内訳も見せる */
 function puttCard(n, h) {
   return (
     '<section class="card"><div class="h">パット ' +
     h.putts +
     '</div><div class="two"><button class="ghost" data-putt="-1">1減らす</button><button class="act" data-putt="1">パットを記録</button></div>' +
+    // v82：入ったら、画面の上まで戻らずに次のホールへ
+    (h.putts > 0
+      ? '<button class="ghost" id="nexthole" data-holed="' + afterHole(n) + '" style="width:100%">カップに入った → ' + (afterHole(n) ? afterHole(n) + "番へ" : "スコアを見る") + "</button>"
+      : "") +
     '<p class="note" id="breakdown" style="color:var(--fg)">内訳：ショット ' +
     shotStrokes(h) +
     "打 ＋ パット " +

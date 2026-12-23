@@ -252,8 +252,8 @@ function bkRemind() {
         ? '　<span style="color:var(--good)">そのあとの新しいラウンドはありません</span>'
         : "") +
     "</p>" +
-    '<ol class="note" style="margin:4px 0 6px 1.2em;padding:0"><li>「控えをファイルで保存」を押す</li><li>共有の画面が出たら「ドライブ」（Google ドライブ）か、自分あてのメールを選ぶ（出ない機種は、ダウンロードに保存されます）</li><li>戻すときは「番手の距離」→「記録の控え」→「控えから戻す」</li></ol>' +
-    '<div class="two"><button class="act" data-bk="file">控えをファイルで保存</button><button class="ghost" data-bk="copy">文でコピー</button></div>' +
+    '<ol class="note" style="margin:4px 0 6px 1.2em;padding:0"><li>「ファイルで保存」を押す</li><li>共有の画面が出たら「ドライブ」（Google ドライブ）か、自分あてのメールを選ぶ（出ない機種は、ダウンロードに保存されます）</li><li>戻すときは「番手の距離」→「記録の控え」→「控えから戻す」</li></ol>' +
+    '<div class="two"><button class="act" data-bk="file">ファイルで保存</button><button class="ghost" data-bk="copy">文でコピー</button></div>' +
     "</section>"
   );
 }

@@ -308,6 +308,21 @@ const ON_CLICK = {
     U.goArm = null;
     moveTo(Math.min(18, Math.max(1, R.cur + dir)));
   },
+  /** v82：カップに入った → 次のホールへ。全部回り終わっていればスコアへ */
+  holed(a) {
+    const n = R.cur,
+      m = Number(a.holed);
+    // 打数が少なすぎるとき（記録の抜け）は、▶ と同じように1回だけ止める
+    if (unfinished(n) && U.goArm !== n) {
+      U.goArm = n;
+      say(n + "番の記録が途中のようです（今 " + strokes(H(n)) + "打）。合っていれば、もう一度押すと進みます。", 6000);
+      return;
+    }
+    U.goArm = null;
+    if (m) return moveTo(m);
+    saveRound(true);
+    ON_CLICK.view({ view: "score" });
+  },
   hole(a) {
     U.view = "hole";
     disarm();
