@@ -13,6 +13,7 @@ function holeView() {
     h = H(n);
   app.innerHTML =
     staleCard() +
+    backCard() +
     holeNav(n) +
     // v55：ラウンドの始め（1番で、まだ1打もない）に、プロの動画のポイントを見直すボタン
     (n === 1 && !roundSummary().n && typeof PRO_TIPS !== "undefined"
@@ -76,6 +77,20 @@ function staleCard() {
     '<button class="act" data-stale="new">履歴に残して、新しいラウンドを始める</button>' +
     '<div class="two"><button class="ghost" data-rcopy="1">結果をコピー</button>' +
     '<button class="ghost" data-stale="keep">この記録の続きを入れる</button></div></section>'
+  );
+}
+
+/** v81：まちがえて新しいラウンドを始めたときに、続きへ戻すボタン（新しいほうに記録を入れたら消える） */
+function backCard() {
+  if (!canBack()) return "";
+  const l = R.last;
+  return (
+    '<section class="card" id="backround"><button class="ghost" data-backr="1">前のラウンド（' +
+    (l.rdate ? esc(md(l.rdate)) + "・" : "") +
+    l.n +
+    "ホール・" +
+    l.t +
+    "打）の続きに戻す</button></section>"
   );
 }
 
@@ -359,6 +374,7 @@ function shotCard(n, h) {
         "</div>"
       : '<div class="two"><button class="ghost" data-add="1">番手なしで1打足す</button><button class="act" data-act="green">グリーンに乗った</button></div>') +
     shotLog(h, i < h.shots.length ? i : null) +
+    undoDelBtn() +
     '<button class="ghost" data-simple="1" style="width:100%">かんたん入力（合計打数だけ）</button>' +
     "</section>"
   );
@@ -396,6 +412,11 @@ function clubNotes(c) {
     (courseTip ? '<p class="note" style="color:var(--fg)">このコース：' + esc(courseTip) + "</p>" : "") +
     (COACH[c] ? '<p class="note">コーチ：' + esc(COACH[c][0]) + "</p>" : "")
   );
+}
+
+/** v81：消した打を元に戻すボタン（消したあとに何か記録したら出さない） */
+function undoDelBtn() {
+  return canUndoDel() ? '<button class="ghost" data-delundo="1" style="width:100%">消した打を元に戻す</button>' : "";
 }
 
 /** このホールで記録した打の一覧（押すと、その打を直せる） */
@@ -461,6 +482,7 @@ function puttCard(n, h) {
     stepper("ティーからグリーンに乗るまで（罰打を含む）", shotStrokes(h), "gs", false) +
     note("記録しそこねた打があれば、ここで合わせます。＋は番手なしの1打を足し、−は最後の打から消します。") +
     shotLog(h, null) +
+    undoDelBtn() +
     '<button class="ghost" data-act="ungreen">グリーンを外れた（戻す）</button>' +
     (D[n - 1].gc || R.gps ? greenFixBox(n) : "") +
     "</section>"

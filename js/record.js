@@ -184,7 +184,8 @@ function delShot(i) {
   const h = H(R.cur),
     s = h.shots[i];
   if (!s) return;
-  const last = i === h.shots.length - 1;
+  const last = i === h.shots.length - 1,
+    before = JSON.stringify(h);
   h.shots.splice(i, 1);
   if (last) {
     h.rem = s.before;
@@ -193,6 +194,7 @@ function delShot(i) {
   if (h.arr != null && h.arr > i) h.arr = Math.min(h.arr - 1, h.shots.length);
   if (h.ancN != null && h.ancN > i) h.ancN--;
   U.edit = null;
+  U.delLast = { n: R.cur, co: CO.id, before, after: shotsKey(h) }; // v81：元に戻すため
   save();
   render();
   say("消しました（今 " + strokes(h) + "打）。", 3000);
@@ -451,11 +453,55 @@ function saveRound(quiet) {
 
 /** 新しいラウンドを始める（今のコースの記録を空にする。履歴は消さない） */
 function newRound() {
+  // v81：まちがえて始めたときに続きへ戻せるよう、直前のラウンドを1つだけ残す
+  if (roundSummary().n)
+    R.last = { id: CO.id, at: Date.now(), n: roundSummary().n, t: roundSummary().t, holes: R.holes, cur: R.cur, rid: R.rid, rdate: R.rdate, tee: R.tee, swing: R.swing };
   R.swing = "h"; // v44：新しいラウンドはハーフから
   R.holes = {};
   R.cur = 1;
   R.rid = null;
   R.rdate = null;
+}
+
+/** v81：直前のラウンドの続きに戻せるか（同じコースで、新しいラウンドにまだ記録が無く、12時間以内） */
+function canBack() {
+  const l = R.last;
+  return !!(l && l.holes && l.id === CO.id && !roundSummary().n && Date.now() - l.at < 12 * 3600000);
+}
+
+/** v81：直前のラウンドの続きに戻す */
+function backRound() {
+  if (!canBack()) return false;
+  const l = R.last;
+  R.holes = l.holes;
+  R.cur = l.cur;
+  R.rid = l.rid;
+  R.rdate = l.rdate;
+  R.tee = l.tee;
+  R.swing = l.swing;
+  delete R.last;
+  return true;
+}
+
+/** v81：打の記録だけを比べるための文（残り距離はGPSで変わり続けるので、含めない） */
+function shotsKey(h) {
+  return JSON.stringify([h.shots, h.putts, h.quick == null ? null : h.quick]);
+}
+
+/** v81：消した打を戻せるか */
+function canUndoDel() {
+  const d = U.delLast;
+  return !!d && d.n === R.cur && d.co === CO.id && shotsKey(H(R.cur)) === d.after;
+}
+
+/** v81：消した打を元に戻す（同じホールで、そのあと何も記録していないときだけ） */
+function undoDel() {
+  const d = U.delLast;
+  if (!canUndoDel()) return false;
+  R.holes[R.cur] = JSON.parse(d.before);
+  U.delLast = null;
+  U.edit = null;
+  return true;
 }
 
 /** date（YYYY-MM-DD）が、今日から数えて1年より前か */

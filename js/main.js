@@ -517,6 +517,19 @@ const ON_CLICK = {
   hsave() {
     saveRound();
   },
+  backr() {
+    if (!backRound()) return;
+    save();
+    render();
+    window.scrollTo(0, 0);
+    say("前のラウンドの続きに戻しました。", 4000);
+  },
+  delundo() {
+    if (!undoDel()) return;
+    save();
+    render();
+    say("消した打を元に戻しました（今 " + strokes(H(R.cur)) + "打）。", 3000);
+  },
   stale(a) {
     // v74：前の日の記録が残っているとき
     if (a.stale === "new") {
