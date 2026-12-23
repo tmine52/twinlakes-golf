@@ -2,6 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0077c7">
 <title>ゴルフ攻略</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -58,6 +59,11 @@ button,
 input,
 select {
   font: inherit;
+}
+button,
+summary,
+tr[data-hole] {
+  touch-action: manipulation; /* iPhone：続けて押したときに、画面が拡大されないように */
 }
 main {
   max-width: 640px;
