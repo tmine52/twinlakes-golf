@@ -2199,6 +2199,31 @@ def review_v69(b, base):
 
 
 @test
+def stale_v74(b, base):
+    """v74：前の日のラウンドの記録が残ったまま打ち始めて、2日分が混ざるのを防ぐ"""
+    a = App(b, base, width=360).open()
+    a.js("""()=>{setCourse('tamagawa');R.hist=[];R.rdate='2026-12-22';[1,2].forEach(n=>{const h=H(n);h.shots=[1,2,3].map(()=>({c:'7I',r:'ok',pen:0,before:100,lie:'fw',sw:'h'}));h.putts=2;h.green=true;h.arr=3});R.cur=3;ymd=()=>'2026-12-30';save();render()}""")
+    check("前の日の記録があると知らせる", "12/22 のラウンドの記録（2ホール・10打）が残っています" in a.text("#stale"), a.text("#stale"))
+    a.tap('[data-stale="keep"]')
+    check("「続きを入れる」：記録はそのまま、その日はもう聞かない", a.count("#stale") == 0 and a.js("roundSummary().t") == 10)
+    a.js("()=>{ymd=()=>'2026-12-31';render()}")
+    check("次の日にまた開けば、また知らせる", a.count("#stale") == 1)
+    a.js("()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new Error('x'))}})}")
+    a.tap('#stale [data-rcopy]')
+    check("コピーに失敗したら、結果の文の枠が見える画面に移る", a.js("U.view") == "score" and a.js("()=>[...document.querySelectorAll('textarea')].some(t=>t.value.includes('玉川CC 2026-12-22'))"))
+    a.tab("hole")
+    a.tap('[data-stale="new"]')
+    check("「新しいラウンド」：前の記録は、前の日付で履歴に残る", a.js("R.hist.length") == 1 and a.js("R.hist[0].date") == "2026-12-22" and a.js("R.hist[0].t") == 10 and a.js("roundSummary().n") == 0 and a.js("R.cur") == 1)
+    a.js("()=>{H(1).shots=[{c:'1W',r:'ok',pen:0,before:516,lie:'fw',sw:'h'}];startRound();save();render()}")
+    check("今日のラウンドの途中では知らせない・日付は今日", a.count("#stale") == 0 and a.js("roundDate()") == "2026-12-31")
+    a.js("()=>{ymd=()=>'2027-01-01';render()}")
+    a.tap('[data-stale="new"]')
+    check("2つ目のラウンドは、別の1件として履歴に入る（混ざらない）", a.js("R.hist.map(x=>x.date+':'+x.t).join()") == "2026-12-31:1,2026-12-22:10", a.js("R.hist.map(x=>x.date+':'+x.t).join()"))
+    check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
+    a.close()
+
+
+@test
 def quick_v73(b, base):
     """v73：ホール画面の並び直し。勧めどおりに打つなら、画面を送らずに「◯で打つ」→「到着」で進める"""
     a = App(b, base, width=360, pos=TA_T1).open()
