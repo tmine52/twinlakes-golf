@@ -1344,11 +1344,40 @@ def trend_v46(b, base):
 
 
 @test
+def pre_v82(b, base):
+    """v82：1番の案内は1行に折りたたみ、残り距離と番手を最初の画面に。カップインのあと、下から次のホールへ"""
+    a = App(b, base, width=390).open()
+    a.js("()=>{setCourse('tamagawa');R.cur=1;R.holes={};R.bkAt=null;render()}")
+    y = lambda q: a.js("q=>Math.round(document.querySelector(q).getBoundingClientRect().top+scrollY)", q)
+    check("1番のティー：案内は閉じていて、控えがまだなのは見出しで分かる", not a.js("document.querySelector('.pre').open") and "控えがまだです" in a.text(".pre > summary"))
+    check("1番のティー：最初の番手のボタンが 850 より上", y("[data-club]") < 850, y("[data-club]"))
+    check("見出しは指で押せる高さ（44以上）", a.js("document.querySelector('.pre>summary').getBoundingClientRect().height") >= 44)
+    a.js("()=>{R.bkAt=ymd();R.bkTs=Date.now();render()}")
+    check("控えがあれば、見出しに赤字を出さない", "控え" not in a.text(".pre > summary"))
+    a.js("()=>{R.cur=4;H(4).shots=[{c:'7I',r:'ok',pen:0,before:150,lie:'fw',sw:'h'}];H(4).green=true;render()}")
+    check("パットの前は、次のホールへのボタンを出さない", a.count("#nexthole") == 0)
+    a.tap('[data-putt="1"]')
+    check("パットのあとに「カップに入った → 5番へ」", a.text("#nexthole") == "カップに入った → 5番へ", a.count("#nexthole"))
+    a.tap("#nexthole", wait=300)
+    check("4番パー4で2打：記録の抜けかもしれないので1回止める", a.js("R.cur") == 4 and "途中のようです" in a.status(), a.status())
+    a.tap("#nexthole", wait=300)
+    check("押すと5番へ進み、4番の記録は残る", a.js("R.cur") == 5 and a.js("strokes(H(4))") == 2)
+    a.js("()=>{R.cur=18;H(18).shots=[{c:'7I',r:'ok',pen:0,before:150,lie:'fw',sw:'h'}];H(18).green=true;H(18).putts=2;render()}")
+    check("18番のあと、回り終わっていればスコアへ", a.text("#nexthole") == "カップに入った → スコアを見る", a.text("#nexthole"))
+    a.js("()=>{[10,11,12].forEach(n=>{H(n).quick=5});render()}")
+    check("10番から回ったときは、18番のあと1番へ", a.text("#nexthole") == "カップに入った → 1番へ", a.text("#nexthole"))
+    a.js("()=>{H(1).quick=5;H(18).shots.push({...H(18).shots[0]},{...H(18).shots[0]});render()}")
+    a.tap("#nexthole", wait=300)
+    check("1番も済んでいれば、押すとスコアの画面。履歴にも残る", a.js("U.view") == "score" and a.js("R.hist.length") >= 1)
+    a.close()
+
+
+@test
 def pro_v55(b, base):
     """v55：プロのアドバイス（YouTube の動画・ポイント・毎日のチェック）とラウンド前チェック"""
     a = App(b, base).open()
-    check("ホール画面（1番・まだ1打もない）にラウンド前チェック", a.count('[data-gopro]') == 1 and "ラウンド前チェック" in a.text("#app"))
-    a.tap('[data-gopro]')
+    check("ホール画面（1番・まだ1打もない）にラウンド前チェック", a.count('[data-gopro]') == 1 and "ラウンドの前に" in a.text(".pre > summary"))
+    a.tap('.pre > summary', '[data-gopro]')
     check("押すと「コーチ → プロ動画」が開く", a.js("U.view") == "coach" and a.js("U.coach") == "pro" and a.count('[data-coach]') == 8)
     href = a.js("document.querySelector('#app a[href*=\"youtu\"]').getAttribute('href')")
     t = a.text("#app")
@@ -1507,8 +1536,11 @@ def slope_bk_v61(b, base):
     check("左足上がりは右（目標の側）が高い、左足下がりは右が低い", g[2][1] < g[2][0] and g[3][1] > g[3][0] and g[0][0] == g[0][1], g)
     a.js("()=>{setCourse('adoniso');R.cur=1;R.bkAt=null;R.bkTs=0;render()}")
     a.tab("hole")
-    check("ホール1番（ラウンド前・控えがまだ）に、記録の控えのカード", a.count("#bkremind") == 1 and "まだ取っていません" in a.text("#bkremind"))
+    check("ホール1番（ラウンド前・控えがまだ）に、記録の控えのカード", a.count("#bkremind") == 1 and "控えがまだです" in a.text(".pre > summary"))
+    a.tap(".pre > summary")
+    check("開くと、控えのカードが読める", "まだ取っていません" in a.text("#bkremind"))
     a.js("()=>{ymd=()=>'2026-12-22';render()}")
+    check("描き直しても、開いたまま", a.g.is_visible("[data-goprep]"))
     a.tap("[data-goprep]")
     check("当日準備に、記録の控えと傾斜の打ち方がある", a.count("#bkremind") == 1 and a.count("#slope") == 1 and "いちばん大事：傾斜の打ち方" in a.text("#prep") and "記録の控えを取る" in a.text("#prep"))
     a.js("()=>{window.__bk=0;window.saveBackupFile=async()=>{window.__bk++;R.bkAt=ymd();R.bkTs=Date.now();save();render()}}")
@@ -1547,6 +1579,7 @@ def prep_v59(b, base):
     check("v68：過ぎたことを知らせ、チェックとメモは残す", "日は過ぎました" in a.text("#prepdone") and a.count("[data-prep]") == 10)
     a.tab("hole")
     a.js("()=>{ymd=()=>'2026-12-22';U.adv=null;render()}")
+    a.tap(".pre > summary")
     check("ホール1番（まだ1打もない）に「当日の準備を見る」ボタン", a.count("[data-goprep]") == 1 and "12/22（火）当日の準備を見る" in a.text("#app"))
     a.tap("[data-goprep]")
     t = a.text("#prep")
@@ -2254,7 +2287,7 @@ def flow_v80(b, base):
     seen = a.js("""()=>{let o='';const see=()=>{o+='\\n'+document.body.innerText+[...document.querySelectorAll('[placeholder]')].map(e=>e.placeholder).join('\\n')};
       setCourse('tamagawa');R.gps=false;R.cur=1;U.view='hole';render();see();
       const h=H(1);h.shots=[{c:'1W',r:'ok',pen:0,before:516,lie:'fw',sw:'h'}];render();see();h.arr=1;h.rem=200;render();see();
-      R.gps=true;render();see();R.gps=false;h.green=true;render();see();h.quick=5;h.green=false;render();see();R.simple=true;render();see();R.simple=false;delete h.quick;
+      R.gps=true;render();see();R.gps=false;h.green=true;render();see();h.putts=2;render();see();h.quick=5;h.green=false;render();see();R.simple=true;render();see();R.simple=false;delete h.quick;
       R.rdate='2020-01-01';save();render();see();R.rdate=ymd();
       for(const v of ['score','clubs','coach','advice']){U.view=v;render();see()}return o}""")
     miss = [n for n in names if n not in seen and n.replace("◯", "7I") not in seen and not (n == "◯で打つ" and "で打つ（" in seen)]
