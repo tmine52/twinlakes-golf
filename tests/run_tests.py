@@ -2199,6 +2199,44 @@ def review_v69(b, base):
 
 
 @test
+def two_windows_v78(b, base):
+    """v78：同じ記録を2つの画面で開いても、記録が消えない。保存できないときは知らせを出し続ける"""
+    a = App(b, base).open()
+    g = a.ctx.new_page()
+    g.goto(base)
+    g.wait_for_function("window.APP_READY")
+    hit = "()=>document.querySelector('[data-club=\"1W\"]').click()"
+    n = "()=>JSON.parse(localStorage.getItem(SK)).holes[1].shots.length"
+    a.js(hit)
+    g.wait_for_timeout(200)
+    check("A で記録すると、B の画面にも出る", g.evaluate("H(1).shots.length") == 1 and "1打" in g.inner_text("#scorebar"))
+    g.evaluate("()=>{R.tee='g';save()}")
+    check("B で別の操作をしても、A の打は消えない", a.js(n) == 1 and a.js("JSON.parse(localStorage.getItem(SK)).tee") == "g")
+    # 知らせが届かなかった場合（裏の画面を、スマホが止めていた）：B は古いまま
+    g.evaluate("()=>{window.__s=syncNow;syncNow=()=>{}}")
+    a.js("()=>{H(1).arr=1;H(1).shots.push({c:'7I',r:'ok',pen:0,before:200,lie:'fw',sw:'h'});save()}")
+    g.wait_for_timeout(200)
+    old = g.evaluate("H(1).shots.length")
+    g.evaluate("()=>document.querySelector('[data-club=\"5U\"]').click()")
+    g.wait_for_timeout(200)
+    check("B が古いまま押しても、上書きせずに読み直し、押し直すよう知らせる", old == 1 and a.js(n) == 2 and g.evaluate("H(1).shots.map(s=>s.c).join()") == "1W,7I" and "もう一度押して" in g.inner_text("#status"), [old, a.js(n), g.inner_text("#status")])
+    g.evaluate("()=>{syncNow=window.__s;const f=document.getElementById('fix');f.focus();f.value='88'}")
+    a.js("()=>{H(1).putts=1;save()}")
+    g.wait_for_timeout(200)
+    check("入力の途中なら、字は消さずに中身だけ新しくする", g.evaluate("()=>document.getElementById('fix').value+'/'+H(1).putts") == "88/1")
+    g.close()
+    # 保存できないとき
+    a.js("()=>{window.__set=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new DOMException('x','QuotaExceededError')};U.view='hole';H(1).arr=2;save();render()}")
+    a.tap('[data-club="7I"]')
+    a.tab("score")
+    check("保存できない間は、どの画面でも知らせが出続け、控えをコピーできる", a.count("#savebad") == 1 and a.count('#savebad [data-bk="copy"]') == 1)
+    a.js("()=>{Storage.prototype.setItem=window.__set;save();render()}")
+    check("保存できるようになったら知らせは消え、その間の打も保存される", a.count("#savebad") == 0 and a.js(n) == 3, a.js(n))
+    check("エラーなし", a.errors == [], a.errors)
+    a.close()
+
+
+@test
 def chart_v77(b, base):
     """v77：残り距離の表に振りの名前と、設定が記録より長い番手の記録の距離。番手別の文が、練習の記録と合っている"""
     a = App(b, base, width=360).open()
