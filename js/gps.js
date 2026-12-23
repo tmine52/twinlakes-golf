@@ -151,8 +151,27 @@ function gpsLine() {
   if (DEMO) return "グリーン中央まで " + G.y + "Y（" + direct + "お試しの位置）";
   const age = Math.round((Date.now() - G.at) / 1000);
   return (
-    "グリーン中央まで " + G.y + "Y（" + direct + "誤差 約" + Math.round(G.acc / YARD) + "Y・" + age + "秒前）"
+    "グリーン中央まで " + G.y + "Y（" + direct + "誤差 約" + Math.round(G.acc / YARD) + "Y・" + age + "秒前）" + gpsWarn()
   );
+}
+
+/** v79：現在地を残り距離や実測に使えないときの理由（使えるときは ""）。基準は fixPos と同じ */
+function gpsWarn() {
+  if (DEMO || !R.gps || G.y == null) return "";
+  if (Date.now() - G.at > 30000) return "。位置が古いため、残りと実測に使っていません。空の見える所で少し待ってください。";
+  if (G.acc > 40) return "。誤差が大きいため、残りと実測に使っていません。空の見える所で少し待ってください。";
+  return "";
+}
+
+/**
+ * v79：画面に戻ってきたとき（ポケットから出した・ほかのアプリから戻った）、位置が古ければ測り直しを始める。
+ * スマホによっては、裏に回っている間に測定が止まり、戻っても再開しないことがあるため
+ */
+function gpsWake() {
+  if (DEMO || !R.gps || !navigator.geolocation || Date.now() - G.at < 15000) return;
+  if (G.watch != null) navigator.geolocation.clearWatch(G.watch);
+  G.watch = null;
+  gpsOn();
 }
 
 /** GPSの行と図を新しくする */

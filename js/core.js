@@ -425,8 +425,9 @@ function median(a) {
 /* ---- 画面の部品（どの画面でも使うもの） ---- */
 
 /* 何度も使う見た目（style）の指定 */
+// 字は16px以上（iPhone は、16px より小さい欄を押すと画面が拡大される）
 const STYLE_TEXTBOX =
-  "width:100%;font-size:13px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px";
+  "width:100%;font-size:16px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px";
 const STYLE_SELECT =
   "min-height:44px;width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;" +
   "background:var(--surface);color:var(--fg);font-size:16px;font-weight:700";

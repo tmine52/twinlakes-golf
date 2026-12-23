@@ -310,7 +310,7 @@ function cleanShot(s, withHole) {
     c: cleanStr(s.c, 6) || "-",
     r: s.r,
     pen: cleanInt(s.pen, 0, 9) || 0,
-    before: cleanInt(s.before, 0, 900) || 0,
+    before: cleanInt(s.before, 0, 1500) || 0,
     lie: cleanKey(s.lie, LIE) || "fw",
   };
   if (withHole) {
@@ -343,7 +343,7 @@ function cleanHoles(src) {
         .slice(0, 60)
         .map((s) => cleanShot(s))
         .filter(Boolean),
-      rem: cleanInt(h.rem, 0, 900),
+      rem: cleanInt(h.rem, 0, 1500),
       putts: cleanInt(h.putts, 0, 30) || 0,
       green: h.green === true,
     };
@@ -358,7 +358,7 @@ function cleanHoles(src) {
     if (okPos(h.anc)) {
       o.anc = h.anc;
       o.ancN = cleanInt(h.ancN, 0, 60) || 0;
-      const ar = cleanInt(h.ancRem, 0, 900);
+      const ar = cleanInt(h.ancRem, 0, 1500);
       if (ar != null) o.ancRem = ar;
     }
     out[n] = o;

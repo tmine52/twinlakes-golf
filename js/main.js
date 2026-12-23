@@ -15,6 +15,9 @@ const QUICK_MS = 1000; // 二度押しとみなす時間（ミリ秒）
 function render() {
   // お試しモード：ホールやコースが変わったら、立つ場所をそのホールのティーに置き直す
   if (DEMO && R.gps && SIM.n !== R.cur + "/" + CO.id) simSet(null);
+  // v79：キーボードや読み上げで操作しているとき、描き直しても同じボタンに焦点を残す
+  const f = document.activeElement,
+    key = f && f.tagName === "BUTTON" && app.contains(f) ? JSON.stringify(f.dataset) : null;
   VIEWS[U.view]();
   // v73：ラウンドの途中は、コースの選択をいちばん下に置く（毎打使うものを上に寄せるため）
   if (U.view === "hole") app.insertAdjacentHTML(roundSummary().n ? "beforeend" : "afterbegin", courseBar());
@@ -25,6 +28,10 @@ function render() {
   document
     .querySelectorAll(".tabbar button")
     .forEach((b) => b.setAttribute("aria-current", b.dataset.view === U.view));
+  if (key && key !== "{}") {
+    const b = [...app.querySelectorAll("button")].find((x) => JSON.stringify(x.dataset) === key);
+    if (b) b.focus({ preventScroll: true });
+  }
 }
 
 /** v78：保存に失敗している間、画面の上に出し続ける知らせ（前は4秒で消え、気づかずに続けると記録が全部消えた） */
@@ -47,7 +54,11 @@ function syncNow() {
 }
 addEventListener("storage", (e) => e.key === SK && syncNow());
 addEventListener("pageshow", () => syncNow());
-document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && syncNow());
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  syncNow();
+  gpsWake(); // v79
+});
 
 /** 全画面のいちばん下に出す、アプリの名前・版・日付 */
 function verLine() {
