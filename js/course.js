@@ -87,6 +87,8 @@ function cleanCourse(j, id) {
     if (wp.length) o.wp = wp;
     const plus = Number(h.plus);
     if (plus >= 1 && plus <= 60) o.plus = Math.round(plus);
+    const over = Number(h.over);
+    if (over >= 30 && over <= 250) o.over = Math.round(over);
     ["club", "risk", "aim", "green"].forEach((k) => {
       const v = cleanStr(h[k], 120);
       if (v) o[k] = v;
@@ -133,7 +135,7 @@ function courseJson() {
     notes: CO.notes || [],
     holes: D.map((d) => {
       const o = { p: d.p, hc: d.hc, y: d.y };
-      ["gc", "tc", "wp", "plus", "club", "risk", "aim", "green"].forEach((k) => {
+      ["gc", "tc", "wp", "plus", "over", "club", "risk", "aim", "green"].forEach((k) => {
         if (d[k] != null) o[k] = d[k];
       });
       return o;

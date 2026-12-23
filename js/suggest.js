@@ -56,11 +56,12 @@ function withCarry(s, c, h, r) {
     f = k === "light" ? 0.9 : 1;
   s.y = eff(c, h);
   s.cy = Math.round((cy(c) * f) / 5) * 5;
+  s.n += longNote(c);
   if (r == null || R.pick === "c") return s;
   const need = r - s.cy;
   if (need >= CARRY_NEED && s.y >= r) {
     const alt = byDist().find(
-      (x) => !/1W|3W/.test(x.name) && !ng(x, h) && Math.round((cy(x) * f) / 5) * 5 >= r,
+      (x) => !/1W|3W/.test(x.name) && !ng(x, h) && Math.round((sureCarry(x) * f) / 5) * 5 >= r,
     );
     s.w =
       "キャリーは約" +
@@ -69,7 +70,7 @@ function withCarry(s, c, h, r) {
       need +
       "Y転がって届く計算です。転がらないとき（上り・濡れた芝・手前にバンカーや池）は" +
       (alt
-        ? "、" + alt.name + "（キャリー約" + Math.round((cy(alt) * f) / 5) * 5 + "Y）。"
+        ? "、" + alt.name + "（キャリー約" + Math.round((sureCarry(alt) * f) / 5) * 5 + "Y）。"
         : "、キャリーで届く番手はありません。手前から寄せる考えで。");
   }
   return s;
@@ -114,8 +115,62 @@ function suggest(n) {
   if (!H(n).green && atTee(n)) {
     if (d.aim && s.n.indexOf(d.aim) < 0) s.n = d.aim + (s.n ? "　" + s.n : "");
     if (d.plus) s.n += " 池越えのため、" + d.plus + "Y足して選んでいます。";
+    const w = teeShort(n, d, s);
+    if (w) s.w = w;
   }
   return s;
+}
+
+/**
+ * v76：確かめのための距離（合計）。設定の距離と、練習の記録（5球以上）の真ん中の、短いほう。
+ * 設定が実際より長い番手を「越える」「届く」と言わないため（例：6I ハーフは設定155Y・記録126Y）
+ */
+function sureDist(c) {
+  const g = recDist(c.name, R.swing);
+  return g && g.n >= GAP_N ? Math.min(cd(c), g.med) : cd(c);
+}
+
+/** v76：確かめのためのキャリー（sureDist に、キャリーの割合を掛ける） */
+function sureCarry(c) {
+  return Math.min(cy(c), Math.round((sureDist(c) * carryRatio(c.name, R.swing).r) / 5) * 5);
+}
+
+/** v76：勧めの番手の設定が、練習の記録より10Y以上長いときの一言（設定は変えない。本人が決めるまでの注意） */
+function longNote(c) {
+  const g = distGaps().find((x) => x.name === c.name && x.sw === R.swing && x.now > x.y);
+  return g ? " ※" + c.name + "の" + SWING[R.swing] + "は、練習の記録では約" + g.y + "Yです（" + g.n + "球の真ん中）。" : "";
+}
+
+/**
+ * v76：ティーの勧めの番手が、今の振りで足りるかを確かめる（攻略の文は、番手の距離を測り直す前に書いたため）。
+ *   池・谷越え（over）：キャリーが「要る距離＋10Y」（目測なので余裕を見る）に足りなければ知らせる。
+ *                       はじめから刻む番手（要る距離の6割未満）は見ない
+ *   パー3：合計が、グリーン中央まで10Y以上足りなければ知らせる（「届かなくてよい」ホールは除く）
+ */
+function teeShort(n, d, s) {
+  const l = recClubs(s.rec),
+    sw = SWING[R.swing],
+    names = (a) => a.map((c) => c.name).join("・"),
+    far = byDist().filter((c) => !/1W|3W/.test(c.name));
+  if (d.over && R.tee === CO.base) {
+    const need = d.over + 10,
+      bad = l.filter((c) => sureCarry(c) < need && sureCarry(c) >= d.over * 0.6);
+    if (!bad.length) return "";
+    const ok = far.find((c) => sureCarry(c) >= need);
+    return (
+      "越えるのにキャリー約" + d.over + "Yが要ります。" +
+      bad.map((c) => c.name + "の" + sw + "はキャリー約" + sureCarry(c) + "Y").join("、") +
+      "で、" + (bad.some((c) => sureCarry(c) < d.over) ? "足りません。" : "余裕がありません。") +
+      (ok ? ok.name + "（キャリー約" + sureCarry(ok) + "Y）なら越える計算です。" : "この振りで越える番手はありません。振りを大きくするか、手前に刻みます。")
+    );
+  }
+  const r = rem(n);
+  if (d.p !== 3 || !l.length || /届かなくてよい/.test(d.aim || "") || l.some((c) => sureDist(c) > r - 10)) return "";
+  const ok = far.find((c) => sureDist(c) >= r);
+  return (
+    names(l) + "の" + sw + "は約" + Math.round(Math.max(...l.map((c) => sureDist(c))) / 5) * 5 + "Yで、グリーン中央まで届きません。" +
+    (ok ? "届かせるなら " + ok.name + "（約" + Math.round(sureDist(ok) / 5) * 5 + "Y）。" : "")
+  );
 }
 
 /** 提案の本体。{c: 大きく出す番手, n: 説明, rec: 番手ボタンに印を付ける番手} */
@@ -123,7 +178,7 @@ function suggest0(n) {
   const s = suggest1(n),
     h = H(n),
     d = D[n - 1],
-    r = rem(n) + (d.plus && !h.green && atTee(n) ? d.plus : 0),
+    r = rem(n), // v76：池越えの余裕（plus）は番手を選ぶときだけに使い、転がりの知らせは本当の残りで計算する
     c = s.dc ? R.clubs.find((x) => x.name === s.dc) : null;
   // v67：番手が1本に決まった提案に、合計とキャリーを付ける（ティーの 1W・決まった番手は、転がりの知らせなし）
   return c ? withCarry(s, c, h, s.tee ? null : r) : s;

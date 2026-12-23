@@ -2450,7 +2450,13 @@ const GAP_N = 5; // 記録がこの球数以上ある振りだけ比べる
 const GAP_Y = 10; // これ以上ちがうときに知らせる（Y）
 
 /** 練習の記録の、番手・振りの真ん中（"f" は練習の「スリークォーター」）。{n, med, y: 5Y単位} */
+const REC_DIST = {}; // v76：練習の記録は変わらないので、1回だけ数えて覚えておく
 function recDist(name, sw) {
+  const k = name + sw;
+  return k in REC_DIST ? REC_DIST[k] : (REC_DIST[k] = recDist0(name, sw));
+}
+
+function recDist0(name, sw) {
   const v = clubShots()
     .filter((x) => x.k === "練習" && x.c === name && x.sw === (sw === "f" ? "q" : sw) && !x.miss && x.tot != null)
     .map((x) => x.tot);

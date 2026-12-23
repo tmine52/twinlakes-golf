@@ -119,11 +119,15 @@ function meNow() {
   return R.gps && G.pos && G.y != null && (DEMO || Date.now() - G.at < 60000) ? G.pos : null;
 }
 
-/** ティーの近く（90Y以内）にいるか。GPSが無いときは「いる」とみなす */
+/**
+ * ティーの近く（90Y以内）にいるか。GPSが無いときは「いる」とみなす。
+ * v76：ティーの座標はいちばん後ろのティーなので、前のティー（Green など）は90Y以上離れることがある。
+ *      残りが、選んでいるティーのヤードとほぼ同じ（25Y以内）なら、ティーにいるとみなす
+ */
 function nearTee(n) {
   const d = D[n - 1],
     p = fixPos();
-  return !p || !d.tc || yardsTo(p, d.tc) <= 90;
+  return !p || !d.tc || yardsTo(p, d.tc) <= 90 || (!!d.gc && Math.abs(playYards(p, d) - yards(n)) <= 25);
 }
 
 /** まだ1打も打っておらず、ティーにいるか */
