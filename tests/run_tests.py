@@ -1344,6 +1344,56 @@ def trend_v46(b, base):
 
 
 @test
+def find_v83(b, base):
+    """v83：教えをさがす（レッスン・基本・番手別・講座・プロ動画をまたいで、1行ずつ）"""
+    a = App(b, base, width=390).open()
+    a.tab("coach")
+    a.tap('[data-coach="lesson"]')
+    check("はじめは、もとの一覧が見える", a.g.is_visible(".lesson") and a.count(".lsrow") == 0)
+    a.tap('[data-lsw="バンカー"]')
+    n = a.count(".lsrow")
+    check("「バンカー」で、もとの一覧が隠れて結果が出る", n >= 5 and not a.g.is_visible(".lesson") and "%d件" % n in a.text("#lscount"), n)
+    want = a.js("()=>JSON.stringify([LESSONS,BASE,BASE_TOP3,COACH,LECTURES.map(l=>l.sec),PRO_TIPS.map(p=>p.points)]).split('バンカー').length-1")
+    check("どの行にも、探した言葉か、それを含む見出しがある", a.js("()=>[...document.querySelectorAll('.lsrow')].every(e=>{let t=e;while(t&&!t.classList.contains('t'))t=t.previousElementSibling;return (e.textContent+t.textContent).includes('バンカー')})") and want >= n / 3, (want, n))
+    src = a.js("[...document.querySelectorAll('.lssrc')].map(e=>e.textContent)")
+    les = [x for x in src if "レッスン" in x]
+    key = [tuple(int(v) for v in x.split("（")[0].split("/")) for x in les]
+    check("新しいレッスンが先で、どこの教えかが分かる。講座は一般の説明と書く", len(les) >= 1 and key == sorted(key, reverse=True) and src[: len(les)] == les and all("一般の説明" in x for x in src if "講座" in x), src)
+    check("言葉に印が付く", a.count(".lsrow mark") > 0)
+    a.tap('[data-lsw="バンカー"]')
+    check("もう一度押すと、もとの一覧に戻る", a.g.is_visible(".lesson") and a.count(".lsrow") == 0 and a.js("document.querySelector('[data-lsq]').value") == "")
+    a.tap('[data-lsw="アプローチ"]')
+    key = a.js("[...document.querySelectorAll('.lssrc')].map(e=>/^(\\d+)\\/(\\d+)（/.exec(e.textContent)).filter(Boolean).map(m=>m[1]*100+ +m[2])")
+    check("「アプローチ」は何回ものレッスンから、新しい順に出る", len(key) >= 3 and key == sorted(key, reverse=True), key)
+    f = lambda q: a.js("q=>lsFind(q).rows.length", q)
+    check("ひらがな・半角・全角・大文字小文字のちがいでも同じ結果", f("ばんかー") == f("バンカー") == n and f("６Ｉ") == f("6i") == f("6I") > 0, (f("ばんかー"), f("６Ｉ"), f("6I")))
+    check("同じ意味の言葉（1W とドライバー、パットとパター）", f("1W") == f("ドライバー") > 5 and f("パット") == f("パター") > 5, (f("1W"), f("パット")))
+    check("空白で区切ると、両方を含むものだけ", 0 < f("ダフ 傾斜") < min(f("ダフ"), f("傾斜")), (f("ダフ 傾斜"), f("ダフ"), f("傾斜")))
+    a.g.fill("[data-lsq]", "右手")
+    check("字を入れると、その場で絞り込む（欄の字は消えない）", a.count(".lsrow") == f("右手") > 3 and a.js("document.activeElement.value") == "右手")
+    a.g.fill("[data-lsq]", "<b>&")
+    check("無い言葉・記号でも壊れない", "見つかりません" in a.text("#lscount") and a.count("#lsres *") == 0)
+    a.g.fill("[data-lsq]", "左足")
+    a.tab("hole"); a.tab("coach")
+    check("ほかの画面から戻っても、探した言葉が残る", a.js("document.querySelector('[data-lsq]').value") == "左足" and a.count(".lsrow") == f("左足"))
+    check("よく使う言葉は、どれも結果がある", a.js("LS_QUICK.filter(w=>lsFind(w).rows.length<2)") == [])
+    check("元の文は変わらない（印を外すと同じ文）", a.js("()=>lsRows().every(r=>{const e=document.createElement('p');e.innerHTML=lsMark(r[2],['左','ー','1w']);return e.textContent===r[2]})"))
+    check("横にはみ出さない・押せる高さ・エラーなし", a.width_ok() and a.js("[...document.querySelectorAll('.lsq button')].every(b=>b.getBoundingClientRect().height>=44)") and a.errors == [], a.errors)
+    # ホール画面：ラフ・バンカーの注意が折りたたまれずに見え、教えへ1回で行ける
+    a.js("()=>{setCourse('tamagawa');U.view='hole';R.cur=4;H(4).shots=[{c:'1W',r:'ok',pen:0,before:380,lie:'fw',sw:'h'}];H(4).arr=1;H(4).rem=30;render()}")
+    check("FWでは注意を表に出さない", a.count("#lietip") == 0 and a.count("[data-lsgo]") == 0)
+    a.tap('[data-lie="light"]')
+    check("浅いラフの注意が見える", a.g.is_visible("#lietip") and "浅いラフ" in a.text("#lietip") and a.count("[data-lsgo]") == 0)
+    a.tap('[data-lie="bunker"]')
+    check("バンカーの注意（コーチの教え）が見える", "手前の砂" in a.text("#lietip"), a.text("#lietip"))
+    a.tap("[data-lsgo]")
+    check("「バンカーの教えを見る」で、教えの一覧へ", a.js("U.view+U.coach+U.lsq") == "coachlessonバンカー" and a.count(".lsrow") == n)
+    a.tab("hole")
+    check("ホールに戻ると、続きのまま", a.js("R.cur") == 4 and a.js("lieOf(H(4))") == "bunker" and a.js("strokes(H(4))") == 1)
+    a.close()
+
+
+@test
 def pre_v82(b, base):
     """v82：1番の案内は1行に折りたたみ、残り距離と番手を最初の画面に。カップインのあと、下から次のホールへ"""
     a = App(b, base, width=390).open()
