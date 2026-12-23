@@ -202,6 +202,8 @@ function suggestCard(n, h) {
     tip = lieTip(n, h),
     miss = h.green ? "" : recMissLine(s.rec), // v45：勧めた番手の、練習のミス率（番手は変えない）
     much = Number((/ミス (\d+)%/.exec(miss) || [])[1]) >= 25, // v73：ミスが多い番手のときは、折りたたまずに見せる
+    // v83：ラフ・バンカーの注意は、折りたたまずに見せる（いちばん要る場面で隠れていた）
+    hard = !h.green && !atTee(n) && lieOf(h) !== "fw",
     missLine = miss ? '<div class="n" id="sugmiss" style="margin-top:4px">' + esc(miss) + "</div>" : "";
   return (
     '<div class="sug"><div class="sughead"><div><div class="t">次の番手</div><div class="c">' +
@@ -220,11 +222,19 @@ function suggestCard(n, h) {
     '<div class="n">' +
     esc(s.n) +
     "</div>" +
+    (hard && tip
+      ? '<div class="n" id="lietip" style="margin-top:4px;font-weight:700">' +
+        esc(tip) +
+        "</div>" +
+        (lieOf(h) === "bunker"
+          ? '<button class="ghost" data-lsgo="バンカー" style="width:100%;margin-top:6px">バンカーの教えを見る</button>'
+          : "")
+      : "") +
     (much ? missLine : "") +
     quickBtn(n, h, s.rec) +
     lieRow(n, h) +
     swingRow(n, h) +
-    (h.green ? "" : suggestMore(n, h, tip, much ? "" : missLine)) +
+    (h.green ? "" : suggestMore(n, h, hard ? "" : tip, much ? "" : missLine)) +
     "</div>"
   );
 }

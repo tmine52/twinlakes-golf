@@ -542,6 +542,7 @@ function coachView() {
                 ? coachPro()
                 : coachFlow());
   if (sec === "word") glFilter();
+  if (sec === "lesson") lsFilter();
 }
 
 /** コーチ：番手別の教え */

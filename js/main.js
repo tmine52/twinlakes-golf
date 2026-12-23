@@ -228,6 +228,18 @@ const ON_CLICK = {
     render();
     window.scrollTo(0, 0);
   },
+  /** v83：よく使う言葉でさがす（もう一度押すと、もとの一覧へ） */
+  lsw(a) {
+    U.lsq = U.lsq === a.lsw ? "" : a.lsw;
+    document.querySelector("[data-lsq]").value = U.lsq;
+    lsFilter();
+  },
+  /** v83：ホール画面から、その場面の教えへ */
+  lsgo(a) {
+    U.lsq = a.lsgo;
+    U.coach = "lesson";
+    ON_CLICK.view({ view: "coach" });
+  },
   coach(a) {
     U.coach = a.coach;
     render();
@@ -979,6 +991,11 @@ document.addEventListener("input", (e) => {
   if (t.dataset && t.dataset.gq != null) {
     U.gq = t.value;
     glFilter();
+  }
+  // v83：教えをさがす欄
+  if (t.dataset && t.dataset.lsq != null) {
+    U.lsq = t.value;
+    lsFilter();
   }
 });
 

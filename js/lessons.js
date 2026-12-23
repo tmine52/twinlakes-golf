@@ -730,6 +730,124 @@ function lsDay(l) {
   return (m ? Number(m[1]) + "/" + Number(m[2]) : l.d) + "（" + l.w + "）";
 }
 
+/*
+ * v83：教えをさがす。レッスン・基本・番手別・講座・プロ動画をまたいで、言葉で1行ずつ探す。
+ * 全部開くと約30,000px あり、「バンカーは何と言われたか」を日付順では探せなかったため。
+ */
+const LS_QUICK = ["バンカー", "アプローチ", "パット", "ドライバー", "傾斜", "リズム", "ダフ", "トップ", "右手", "左足"];
+/** 同じ意味の言葉（どれで探しても当たるように） */
+const LS_SAME = [
+  ["ドライバー", "1w"],
+  ["ユーティリティ", "ut"],
+  ["パット", "パッティング", "パター"],
+  ["傾斜", "斜面", "つま先上がり", "つま先下がり", "左足上がり", "左足下がり"],
+  ["リズム", "テンポ"],
+  ["ダフ", "手前に当た"],
+];
+/** 比べるための形：全角と半角、大文字と小文字、ひらがなとカタカナの差をなくす（文字数は変えないので、印の位置がずれない） */
+function lsNorm(t) {
+  return [...String(t)]
+    .map((c) => {
+      const k = c.normalize("NFKC").toLowerCase(),
+        x = k.length === c.length ? k : c;
+      return x >= "ぁ" && x <= "ゖ" ? String.fromCharCode(x.charCodeAt(0) + 96) : x;
+    })
+    .join("");
+}
+
+/** 教えを1行ずつにする：[どこの教えか, 見出し, 文]。新しいレッスンが先で、コーチの教えでないものは最後 */
+let lsRowsMemo = null;
+function lsRows() {
+  if (lsRowsMemo) return lsRowsMemo;
+  const o = [];
+  LESSONS.forEach((l) => {
+    const d = lsDay(l) + "のレッスン",
+      put = (h, a) => a.forEach((x) => o.push([d, h, x]));
+    put("次に意識すること", l.next);
+    if (l.karte) l.karte.items.forEach((t) => put("カルテ：" + t[0], t[1]));
+    put("良かった点", l.good);
+    l.topics.forEach((t) => put(t[0], t[1]));
+  });
+  BASE_TOP3.forEach((x) => o.push(["基本", "当日はこの3つだけ", x]));
+  BASE.forEach((x) => o.push(["基本", x[0], x[1]]));
+  Object.keys(COACH).forEach((c) => COACH[c].forEach((x) => o.push(["番手別", c, x])));
+  LECTURES.forEach((l) => l.sec.forEach((t) => t[1].forEach((x) => o.push(["講座（一般の説明）", t[0], x]))));
+  PRO_TIPS.forEach((p) => p.points.forEach((x) => o.push(["プロ動画（" + p.by.split("（")[0] + "）", x[0], x[1]])));
+  return (lsRowsMemo = o.map((r) => r.concat(lsNorm(r[1] + " " + r[2]))));
+}
+
+/** 言葉（空白で区切ると、全部を含むもの）で探す */
+function lsFind(q) {
+  const words = lsNorm(q)
+    .split(/[\s\u3000]+/)
+    .filter(Boolean)
+    .map((w) => (LS_SAME.map((g) => g.map(lsNorm)).find((g) => g.includes(w)) || [w]));
+  return {
+    words: words.flat(),
+    rows: words.length ? lsRows().filter((r) => words.every((g) => g.some((w) => r[3].includes(w)))) : [],
+  };
+}
+
+/** 見つかった言葉に印を付ける */
+function lsMark(t, words) {
+  const n = lsNorm(t),
+    on = new Array(t.length).fill(false);
+  if (n.length !== t.length) return esc(t);
+  words.forEach((w) => {
+    for (let i = n.indexOf(w); i >= 0; i = n.indexOf(w, i + 1)) on.fill(true, i, i + w.length);
+  });
+  let h = "",
+    i = 0;
+  while (i < t.length) {
+    let j = i;
+    while (j < t.length && on[j] === on[i]) j++;
+    h += on[i] ? "<mark>" + esc(t.slice(i, j)) + "</mark>" : esc(t.slice(i, j));
+    i = j;
+  }
+  return h;
+}
+
+function lsCard() {
+  return (
+    '<section class="card" id="lsfind"><div class="h">教えをさがす</div>' +
+    '<input class="input" data-lsq type="search" placeholder="例：バンカー、右手、つま先上がり" value="' +
+    esc(U.lsq || "") +
+    '" aria-label="教えをさがす" style="width:100%"><div class="lsq">' +
+    LS_QUICK.map((w) => '<button class="ghost" data-lsw="' + w + '">' + w + "</button>").join("") +
+    '</div><p class="note" id="lscount" aria-live="polite"></p><div id="lsres"></div></section>'
+  );
+}
+
+/** さがす欄の文字で、結果を入れ替える（欄は作り直さないので、入力中の文字が消えない） */
+function lsFilter() {
+  const box = document.getElementById("lsres"),
+    q = (U.lsq || "").trim();
+  if (!box) return;
+  const f = lsFind(q);
+  document.getElementById("lsall").hidden = !!q;
+  document.querySelectorAll("[data-lsw]").forEach((b) => {
+    const on = b.dataset.lsw === q;
+    b.className = on ? "act" : "ghost";
+    b.setAttribute("aria-pressed", on);
+  });
+  document.getElementById("lscount").textContent = !q
+    ? "レッスン" + LESSONS.length + "回・基本・番手別・講座・プロ動画から探します。"
+    : f.rows.length
+      ? f.rows.length + "件（新しいレッスンから）。同じ言葉をもう一度押すと、もとの一覧に戻ります。"
+      : "見つかりません。短い言葉で試してください。";
+  let src = "",
+    head = "",
+    h = "";
+  f.rows.forEach((r) => {
+    if (r[0] !== src) h += '<div class="h lssrc">' + esc(r[0]) + "</div>";
+    if (r[0] !== src || r[1] !== head) h += '<div class="t">' + lsMark(r[1], f.words) + "</div>";
+    src = r[0];
+    head = r[1];
+    h += '<p class="lsrow">' + lsMark(r[2], f.words) + "</p>";
+  });
+  box.innerHTML = h;
+}
+
 /** 「コーチ → レッスン」の画面：レッスンごとに、良かった点・言われたこと・次に意識することを並べる（新しい順） */
 function coachLessons() {
   const list = (a) =>
@@ -737,7 +855,8 @@ function coachLessons() {
     a.map((x) => "<li>" + esc(x) + "</li>").join("") +
     "</ul>";
   return (
-    '<section class="card"><div class="h">レッスンの振り返り</div><p class="note">レッスンごとに、コーチに言われたことを新しい順に並べています。次のレッスンの前に「次に意識すること」を見直してください。10/25 の体験レッスンから全' +
+    lsCard() +
+    '<div id="lsall"><section class="card"><div class="h">レッスンの振り返り</div><p class="note">レッスンごとに、コーチに言われたことを新しい順に並べています。次のレッスンの前に「次に意識すること」を見直してください。10/25 の体験レッスンから全' +
     LESSONS.length +
     "回分あります。大事なことを分類してまとめたものは「基本」です。</p></section>" +
     // v49：全部のレッスンの「次に意識すること」を1枚に（本人の依頼「ブラウザでも並べて見たい」）
@@ -779,7 +898,8 @@ function coachLessons() {
         l.topics.map((t) => '<div class="t">' + esc(t[0]) + "</div>" + list(t[1])).join("") +
         (l.memo ? '<p class="note">' + esc(l.memo) + "</p>" : "") +
         "</details></section>",
-    ).join("")
+    ).join("") +
+    "</div>"
   );
 }
 
