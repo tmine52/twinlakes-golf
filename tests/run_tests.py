@@ -2199,6 +2199,22 @@ def review_v69(b, base):
 
 
 @test
+def flow_v80(b, base):
+    """v80：「コーチ → 使い方」に出てくるボタンや欄の名前が、今の画面に本当にある（画面を直したのに説明が古いままになるのを防ぐ）"""
+    a = App(b, base, pos=TA_T1).open()
+    names = a.js("()=>[...new Set(FLOW.flatMap(x=>[...x[1].matchAll(/「([^」]+)」/g)].map(m=>m[1])))]")
+    seen = a.js("""()=>{let o='';const see=()=>{o+='\\n'+document.body.innerText+[...document.querySelectorAll('[placeholder]')].map(e=>e.placeholder).join('\\n')};
+      setCourse('tamagawa');R.gps=false;R.cur=1;U.view='hole';render();see();
+      const h=H(1);h.shots=[{c:'1W',r:'ok',pen:0,before:516,lie:'fw',sw:'h'}];render();see();h.arr=1;h.rem=200;render();see();
+      R.gps=true;render();see();R.gps=false;h.green=true;render();see();h.quick=5;h.green=false;render();see();R.simple=true;render();see();R.simple=false;delete h.quick;
+      R.rdate='2020-01-01';save();render();see();R.rdate=ymd();
+      for(const v of ['score','clubs','coach','advice']){U.view=v;render();see()}return o}""")
+    miss = [n for n in names if n not in seen and n.replace("◯", "7I") not in seen and not (n == "◯で打つ" and "で打つ（" in seen)]
+    check("使い方に出てくる名前（%d個）が、どれも画面にある" % len(names), len(names) >= 15 and miss == [], miss)
+    a.close()
+
+
+@test
 def phone_v79(b, base):
     """v79：iPhone での拡大を防ぐ、GPS が使えない理由、画面に戻ったときの測り直し、描き直しても焦点が残る"""
     a = App(b, base, pos=TA_T1, width=360).open()
