@@ -1501,6 +1501,7 @@ def slope_bk_v61(b, base):
     a.js("()=>{setCourse('adoniso');R.cur=1;R.bkAt=null;R.bkTs=0;render()}")
     a.tab("hole")
     check("ホール1番（ラウンド前・控えがまだ）に、記録の控えのカード", a.count("#bkremind") == 1 and "まだ取っていません" in a.text("#bkremind"))
+    a.js("()=>{ymd=()=>'2026-12-22';render()}")
     a.tap("[data-goprep]")
     check("当日準備に、記録の控えと傾斜の打ち方がある", a.count("#bkremind") == 1 and a.count("#slope") == 1 and "いちばん大事：傾斜の打ち方" in a.text("#prep") and "記録の控えを取る" in a.text("#prep"))
     a.js("()=>{window.__bk=0;window.saveBackupFile=async()=>{window.__bk++;R.bkAt=ymd();R.bkTs=Date.now();save();render()}}")
@@ -1532,7 +1533,13 @@ def practice_v60(b, base):
 def prep_v59(b, base):
     """v59：12/22（アドニス小川CC）当日の準備を1枚に。チェック・パターの歩数のメモ・写真。ホール1番から開ける。控えにも入る"""
     a = App(b, base).open()
-    a.js("()=>{setCourse('adoniso');R.cur=1;render()}")
+    a.js("()=>{ymd=()=>'2026-12-23';setCourse('adoniso');R.cur=1;render()}")
+    check("v68：その日が過ぎたら、ホール1番に「当日の準備を見る」を出さない", a.count("[data-goprep]") == 0)
+    a.tab("advice")
+    a.tap('[data-adv="prep"]')
+    check("v68：過ぎたことを知らせ、チェックとメモは残す", "日は過ぎました" in a.text("#prepdone") and a.count("[data-prep]") == 10)
+    a.tab("hole")
+    a.js("()=>{ymd=()=>'2026-12-22';U.adv=null;render()}")
     check("ホール1番（まだ1打もない）に「当日の準備を見る」ボタン", a.count("[data-goprep]") == 1 and "12/22（火）当日の準備を見る" in a.text("#app"))
     a.tap("[data-goprep]")
     t = a.text("#prep")
@@ -2060,6 +2067,161 @@ def carry_v67(b, base):
     a.tap('[data-adv="club"]')
     t = a.text("#app")
     check("アドバイスの番手別にも、合計の下にキャリー", "キャリー 約" in t, t[:300])
+    check("スマホの幅に収まる・エラーなし", a.width_ok() and a.errors == [], a.errors)
+    a.close()
+
+
+@test
+def fixes_v68(b, base):
+    """v68：直した不具合（残りの見こみ・キャリーの表示・座標の無いコースの残り・古い控えの番手の距離・覚えた用語・グラフの日付）"""
+    a = App(b, base).open()
+    a.js("()=>{setCourse('adoniso');R.cur=1;R.swing='h';render()}")
+    c7 = a.js("(()=>{const c=R.clubs.find(c=>c.name==='7I');return [c.dist,halfOf(c),waistOf(c)]})()")
+    y = a.js("rem(1)")
+    a.hit("7I")
+    check("ハーフで打つと、残りはハーフの距離だけ減る", a.js("rem(1)") == y - c7[1], a.js("rem(1)"))
+    a.tap('[data-shotsw="f"]')
+    check("振りをスリークォーターに直すと、残りもその距離になる（前は変わらなかった）", a.js("rem(1)") == y - c7[0], a.js("rem(1)"))
+    a.tap('button[data-club="9I"]')
+    d9 = a.js("R.clubs.find(c=>c.name==='9I').dist")
+    check("番手を直すと、打った振り（スリークォーター）の距離で計算する（前は選んでいる振りで計算していた）", a.js("rem(1)") == y - d9, a.js("rem(1)"))
+    a.tap('[data-res="ob"]')
+    check("OB で元の残りに戻る", a.js("rem(1)") == y)
+    a.js("()=>{U.edit=0;render()}")
+    a.tap('[data-res="ob"]')
+    check("OB を取り消すと、打った振りの距離で計算し直す", a.js("rem(1)") == y - d9, a.js("rem(1)"))
+    a.g.fill("#fix", "200")
+    a.tap('[data-act="fix"]')
+    a.tap('[data-shotsw="w"]')
+    check("残りを手で直したあとは、振りを直しても手で入れた残りを残す", a.js("rem(1)") == 200, a.js("rem(1)"))
+    a.close()
+
+    # 座標の無いコース：GPSで測った飛距離で、残りを引く
+    g = App(b, base, pos=(36.05, 139.2)).open()
+    g.js("()=>{setCourse('adoniso');R.cur=1;R.swing='f';R.gps=true;save()}")
+    g.reload()
+    g.move((36.05, 139.2))
+    y = g.js("rem(1)")
+    g.hit("7I")
+    g.move((36.05 + 130 * 0.9144 / 111195, 139.2))
+    g.tap("[data-arrive]", wait=120)
+    d = g.js("H(1).shots[0].dist")
+    check("座標の無いコースでも、到着で飛距離を測る（約130Y）", d and 125 <= d <= 135, d)
+    check("残りは「打つ前の残り − 実測」になる（前は番手の目安のままだった）", g.js("rem(1)") == y - d, [y, d, g.js("rem(1)")])
+    check("エラーなし（GPS）", g.errors == [], g.errors)
+    g.close()
+
+    # 番手の距離を入れ直すと、キャリーの表示もその場で変わる
+    c = App(b, base).open()
+    c.tab("clubs")
+    before = c.js("document.querySelectorAll('.cyrow')[6].innerText")
+    c.g.fill('[data-dist="6"]', "165")
+    c.g.dispatch_event('[data-dist="6"]', "change")
+    after = c.js("document.querySelectorAll('.cyrow')[6].children[1].textContent")
+    check("距離を入れ直すと、キャリーもその場で変わる（前は古いまま）", after == "キャリー約" + str(c.js("carryOf(R.clubs[6],'f')")) and after not in before, [before, after])
+    # 控え：覚えた用語・選び方・番手の世代
+    c.js("()=>{R.gl={'パー':1,'ボギー':1};R.pick='c';save()}")
+    txt = c.js("backupText()")
+    c.js("()=>{R.gl={'フック':1};R.pick='t';save()}")
+    c.js("t=>applyBackup(readBackup(t))", txt)
+    check("控えに、覚えた用語と選び方が入る。読み込むと足し合わせる", c.js("Object.keys(R.gl).length") == 3 and c.js("R.pick") == "c", c.js("R.gl"))
+    old = json.loads(txt)
+    old["ver"] = "v60"
+    old["data"].pop("cv")
+    old["data"]["gl"] = {"<b>": 1, "パー": 1}
+    old["data"]["clubs"] = [{"name": n, "dist": v} for n, v in (("1W", 180), ("3W", 150), ("5W", 150), ("7I", 121))]
+    c.js("t=>applyBackup(readBackup(t))", json.dumps(old))
+    check("古い控え（v60）を読み込むと、そのあとに測り直した番手だけ今の距離に合わせ、本人の値は残す",
+          c.js("R.clubs.map(c=>c.name+c.dist).join()") == "1W185,3W185,5W175,7I121" and "3W 150→185Y" in c.js("U.clubNote"), c.js("R.clubs"))
+    check("控えの中の知らない用語は取りこまない", c.js("'<b>' in R.gl") is False)
+    c.js("t=>applyBackup(readBackup(t))", txt)
+    check("今の版の控えは、距離を変えない", c.js("R.clubs[6].dist") == 165 and c.js("U.clubNote") == "")
+    # グラフの日付が重ならない
+    c.tab("clubs")
+    gap = c.js("""()=>Math.min(...[...document.querySelectorAll('#clublog svg.trend')].map(s=>{
+      const r=[...s.querySelectorAll('text.lb')].filter(t=>/\\//.test(t.textContent)).map(t=>t.getBoundingClientRect()).sort((a,b)=>a.left-b.left);
+      return Math.min(...r.slice(1).map((x,i)=>x.left-r[i].right),99)}))""")
+    check("グラフの日付が重ならない", gap > 0, gap)
+    check("エラーなし", c.errors == [], c.errors)
+    c.close()
+
+
+@test
+def review_v69(b, base):
+    """v69：ラウンドの振り返り（今のラウンドと、履歴の1回分）。計画のあるコースは、マイパー・上限と比べた印"""
+    a = App(b, base).open()
+    a.js("""()=>{setCourse('adoniso');
+      const put=(n,sh,pt,ob)=>{const h=H(n);h.shots=Array.from({length:sh},()=>({c:'7I',r:'ok',pen:0,before:100,lie:'fw',sw:'h'}));
+        if(ob){h.shots[0].r='ob';h.shots[0].k='ob';h.shots[0].pen=1}h.putts=pt;h.green=true};
+      put(1,3,2);put(2,2,3);put(3,5,4,1);save();U.view='score';render()}""")
+    t = a.text("#review")
+    # 1番 5打（◎）、2番 5打（○。パー3の上限5）、3番 10打（▲）
+    check("合計と、パーとの差・パー別の平均", "3ホールで 20打（パーより +8）" in t and "パー3の平均 5.0" in t and "パー5の平均 10.0" in t, t)
+    check("マイパー以内・上限以内・上限超え", "マイパー以内 1" in t and "上限以内 1" in t and "上限超え 1（3番）" in t, t)
+    check("3パットと OB で使った打数", "3パット以上 2ホール（2・3番）。全部2パットなら 3打少ない" in t and "前進 1回（3番）" in t, t)
+    par = a.js("D.slice(3).reduce((t,d)=>t+d.p,0)")
+    check("残りを全部ボギー・ダブルボギーなら", "残り15ホールを全部ボギーなら %d、ダブルボギーなら %d" % (20 + par + 15, 20 + par + 30) in a.text("#pace"), a.text("#pace"))
+    a.js("()=>{H(4).shots=[{c:'1W',r:'ok',pen:0,before:334,lie:'fw',sw:'f'}];render()}")
+    check("途中のホール（4番の1打目）は、見こみでは「残り」に数える", "残り15ホールを全部ボギーなら %d" % (20 + par + 15) in a.text("#pace"), a.text("#pace"))
+    a.js("()=>{delete R.holes[4];render()}")
+    check("スコア表に印（◎○▲）", a.js("[1,2,3].map(n=>document.querySelector('tr[data-hole=\"'+n+'\"]').children[2].textContent).join()") == "5 ◎,5 ○,10 ▲")
+    a.tap("[data-hsave]")
+    a.tap("[data-hopen]")
+    h = a.text("#hdetail")
+    check("履歴の日付を押すと、ホールごとの内訳と振り返り", "アドニス小川CC（20打）" in h and "上限超え 1（3番）" in h and a.count("#hdetail tbody tr") == 3 and "ダブルボギーなら" not in h, h)
+    check("スマホの幅に収まる", a.width_ok())
+    a.tap("[data-hcopy]", wait=200)
+    check("その回の結果をコピーできる", a.clip().startswith("アドニス小川CC ") and "合計 20打（3ホール）" in a.clip(), a.clip()[:80])
+    a.tap("[data-hopen]")
+    check("もう一度押すと閉じる", a.count("#hdetail") == 0)
+    # 計画の無いコース・内訳の無い古い履歴
+    a.js("()=>{setCourse('tamagawa');H(1).quick=6;R.hist.push({id:'old',date:'2026-10-01',tee:'w',n:18,t:140,o:70,i:70,p:72,a:{bunker:0,miss:0,ob:0,putts:40},holes:[],shots:[]});save();render()}")
+    t = a.text("#review")
+    check("計画の無いコースでは、マイパーの行を出さない。かんたん入力でも動く", "マイパー" not in t and "1ホールで 6打" in t and "パット" not in t, t)
+    a.tap('[data-hopen="old"]')
+    check("合計だけの古い履歴は、内訳が無いと知らせる", "合計だけの記録" in a.text("#hdetail"))
+    check("エラーなし", a.errors == [], a.errors)
+    a.close()
+    s = App(b, base, width=320).open()
+    s.js("()=>{setCourse('adoniso');H(1).quick=10;saveRound(true);U.view='score';U.hopen=R.rid;render()}")
+    check("幅320の小さいスマホでも収まる", s.width_ok(), s.js("document.documentElement.scrollWidth"))
+    s.close()
+
+
+@test
+def gaps_v70(b, base):
+    """v70：設定の距離と練習の記録のずれを知らせ、押した番手だけ記録に合わせる。番手の並びの逆転も知らせる"""
+    a = App(b, base).open()
+    a.tab("clubs")
+    t = a.text("#gaps")
+    rec = a.js("recDist('6I','f')")
+    check("6I スリークォーター：設定 160Y と記録の真ん中（30球以上）を並べる", "6I スリークォーター：設定 160Y ／ 記録の真ん中 %dY（%d球）" % (rec["med"], rec["n"]) in t and rec["n"] >= 30, t[:400])
+    check("ずれが10Y未満の番手（7I・1W のスリークォーター）は出さない", "7I スリークォーター" not in t and "1W スリークォーター：設定" not in t)
+    check("並びの点検：5W のハーフがスリークォーターより長い、ハーフの 5W が 3W より飛ぶ。5Yの差（6I と 5U）は出さない", "5W：ハーフ 195Y が、スリークォーター 175Y より長い" in t and "5W（195Y）が、1つ長い 3W（165Y）より飛ぶ" in t and "6I（160Y）" not in t, t[-600:])
+    before = a.js("R.clubs.map(c=>c.dist).join()")
+    a.tap('[data-gap="6I:f"]')
+    check("押した番手だけ、記録の5Y単位になる", a.js("R.clubs.find(c=>c.name==='6I').dist") == rec["y"]
+          and a.js("R.clubs.filter(c=>c.name!=='6I').map(c=>c.dist).join()") == ",".join(before.split(",")[:5] + before.split(",")[6:]), a.status())
+    a.tap("[data-gapundo]")
+    check("元の値に戻せる", a.js("R.clubs.map(c=>c.dist).join()") == before and a.count("[data-gapundo]") == 0)
+    a.tap('[data-gap="5W:h"]')
+    check("ハーフも合わせられる。並びの点検からも消える", a.js("R.clubs.find(c=>c.name==='5W').half") == 170 and "5W：ハーフ" not in a.text("#gaps"), a.text("#gaps")[-300:])
+    a.tap('[data-gapok="9I:f"]')
+    check("「このままにする」を押すと出さない。設定は変わらない", a.count('[data-gap="9I:f"]') == 0 and a.js("R.clubs.find(c=>c.name==='9I').dist") == 105)
+    a.reload()
+    a.tab("clubs")
+    check("開き直しても出さない", a.count('[data-gap="9I:f"]') == 0 and a.count('[data-gap="6I:f"]') == 1)
+    a.js("()=>{R.gapOk['9If']=100;render()}")
+    check("記録がさらに10Y以上変わったら、また知らせる", a.count('[data-gap="9I:f"]') == 1)
+    was = a.js("JSON.stringify(R.clubs)")
+    a.tap("[data-gapall]")
+    check("まとめて合わせる：1回目は確かめるだけ", a.js("JSON.stringify(R.clubs)") == was and "もう一度押すと" in a.text("[data-gapall]"))
+    a.tap("[data-gapall]")
+    check("2回目で全部合い、ずれが無くなる", a.js("distGaps().length") == 0 and "大きなずれはありません" in a.text("#gaps"), a.text("#gaps"))
+    odd = a.js("distOdd()")
+    check("合わせると、番手の並びの逆転も無くなる", odd == [], odd)
+    a.tap("[data-gapundo]")
+    check("まとめて元に戻せる", a.js("JSON.stringify(R.clubs)") == was)
     check("スマホの幅に収まる・エラーなし", a.width_ok() and a.errors == [], a.errors)
     a.close()
 
