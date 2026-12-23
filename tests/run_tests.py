@@ -1346,6 +1346,40 @@ def trend_v46(b, base):
 
 
 @test
+def gps_back_v87(b, base):
+    """v87：別の画面を見ながら球まで歩き、戻ってすぐ「到着」を押しても、残りがGPSの値になる"""
+    mid = lambda f: (TA_T1[0] + (TA_G1[0] - TA_T1[0]) * f, TA_T1[1] + (TA_G1[1] - TA_T1[1]) * f)
+    a = App(b, base, pos=TA_T1).open()
+    a.js("()=>{setCourse('tamagawa');R.gps=false;render()}")
+    a.tap('[data-act="gps"]', wait=500)
+    a.hit("1W")
+    g0 = a.js("rem(1)")
+    a.wait(1100)
+    a.tab("score")
+    a.move(mid(.25), acc=5, wait=400)
+    a.tab("hole")
+    y = a.js("playYards(G.pos,D[0])")
+    check("戻った時点で、残りがGPSの値", a.js("rem(1)") == y and abs(y - g0) > 20, (y, g0, a.js("rem(1)")))
+    a.tap("[data-arrive]", wait=100)
+    check("到着を押しても、残りはGPSの値のまま", a.js("[rem(1),H(1).ancRem]") == [y, y])
+    a.hit("7I")
+    check("次の1打の「打つ前の残り」もGPSの値", a.js("H(1).shots[1].before") == y)
+    a.js("()=>{G.at=Date.now()-60000;H(1).rem=111;U.view='score';render()}")
+    a.tab("hole")
+    check("位置が古いとき（60秒前）は、残りを変えない", a.js("rem(1)") == 111)
+    a.js("()=>{G.at=Date.now();H(1).rem=123;}")
+    a.js("()=>{arrive(H(1))}")
+    check("手で直した残りは、到着で変えない", a.js("H(1).rem") == 123)
+    a.js("()=>{H(1).green=true;H(1).rem=5;U.view='score';render()}")
+    a.tab("hole")
+    check("グリーンの上では変えない", a.js("H(1).rem") == 5)
+    a.js("()=>{R.gps=false;moveTo(2);U.view='score';render()}")
+    a.tab("hole")
+    check("GPSがオフなら何もしない・エラーなし", a.js("rem(2)===yards(2)") and a.errors == [], a.errors)
+    a.close()
+
+
+@test
 def legible_v86(b, base):
     """v86：ラフで「使わない」番手の字が読める（薄くしない）。パーが小数のコースデータは断る"""
     for dark in (False, True):
