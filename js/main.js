@@ -166,6 +166,8 @@ const ACT = {
 function disarm() {
   U.arm = U.hnew = U.hslim = U.cdel = U.bkArm = false;
   U.hdel = null;
+  U.gapUndo = null;
+  U.gapArm = false;
   U.edit = null; // 直している打
 }
 
@@ -598,6 +600,57 @@ const ON_CLICK = {
     save();
     render();
     say(c.name + "を" + p.to + "Yにしました（前は" + p.from + "Y）。", 4000);
+  },
+  // v70：設定を、練習の記録に合わせる（"番手:振り"）
+  gap(a) {
+    const [name, sw] = a.gap.split(":"),
+      g = distGaps().find((x) => x.name === name && x.sw === sw),
+      c = R.clubs.find((x) => x.name === name);
+    if (!g || !c) return;
+    U.gapUndo = { name, clubs: JSON.stringify(R.clubs) };
+    if (sw === "h") c.half = g.y;
+    else c.dist = g.y;
+    save();
+    render();
+    say(name + "の" + SWING[sw] + "を" + g.y + "Yにしました（前は" + g.now + "Y）。", 4000);
+  },
+  gapok(a) {
+    const [name, sw] = a.gapok.split(":"),
+      g = distGaps().find((x) => x.name === name && x.sw === sw);
+    if (!g) return;
+    R.gapOk = R.gapOk || {};
+    R.gapOk[name + sw] = g.y; // 記録がここからさらに変わったら、また知らせる
+    save();
+    render();
+    say(name + "の" + SWING[sw] + "は、" + g.now + "Yのままにします。", 3000);
+  },
+  gapundo() {
+    const u = U.gapUndo;
+    U.gapUndo = null;
+    if (u) {
+      R.clubs = JSON.parse(u.clubs);
+      save();
+    }
+    render();
+    if (u) say(u.name + "を元の値に戻しました。", 3000);
+  },
+  gapall() {
+    if (!U.gapArm) {
+      U.gapArm = true; // 1回目は確かめるだけ
+      render();
+      return;
+    }
+    U.gapArm = false;
+    const g = distGaps();
+    U.gapUndo = { name: "まとめて合わせた番手", clubs: JSON.stringify(R.clubs) };
+    g.forEach((x) => {
+      const c = R.clubs.find((k) => k.name === x.name);
+      if (x.sw === "h") c.half = x.y;
+      else c.dist = x.y;
+    });
+    save();
+    render();
+    say(g.length + "か所を、練習の記録に合わせました。", 4000);
   },
   cadd() {
     try {

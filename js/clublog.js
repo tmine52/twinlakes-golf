@@ -1748,6 +1748,30 @@ function carryStats() {
 
 /** 1球ずつの記録にならべる（練習とコース）。k："練習"／"コース"、full：フルスイングか、miss：ミスの球か、mk：ミスの種類、curve：曲がり */
 function clubShots() {
+  // v70：練習の分はアプリに組みこんだ固定の記録なので、1回だけ数えて使い回す
+  const o = (PR_SHOTS = PR_SHOTS || practiceShots()).slice();
+  // コース：GPSで測った実測のうち、FWから「普通」に打った打。残りより40Y以上長い実測は、到着の押し忘れとみて外す
+  allShots().forEach((s) => {
+    if (!s.dist || s.r !== "ok" || (s.lie || "fw") !== "fw" || !s.c || s.c === "-") return;
+    if (s.before != null && s.dist > s.before + 40) return;
+    o.push({
+      d: s.date === "今回" ? R.rdate || ymd() : s.date,
+      k: "コース",
+      c: s.c,
+      tot: s.dist,
+      miss: false,
+      // v44：アプリの「スリークォーター」（記号 f）は、練習の表では「スリークォーター」（q）の行に入れる（前は「フル」の行に入っていた）
+      sw: s.sw === "h" || s.sw === "w" ? s.sw : "q",
+      full: s.sw !== "h" && s.sw !== "w",
+      known: false,
+    });
+  });
+  return o;
+}
+
+let PR_SHOTS = null;
+/** 練習の1球ずつ（飛ばずの判定まで済ませたもの） */
+function practiceShots() {
   const o = [];
   PRACTICE.forEach((p) =>
     Object.keys(p.s).forEach((c) =>
@@ -1783,22 +1807,6 @@ function clubShots() {
       x.miss = true;
       x.mk = "sh";
     }
-  });
-  // コース：GPSで測った実測のうち、FWから「普通」に打った打。残りより40Y以上長い実測は、到着の押し忘れとみて外す
-  allShots().forEach((s) => {
-    if (!s.dist || s.r !== "ok" || (s.lie || "fw") !== "fw" || !s.c || s.c === "-") return;
-    if (s.before != null && s.dist > s.before + 40) return;
-    o.push({
-      d: s.date === "今回" ? R.rdate || ymd() : s.date,
-      k: "コース",
-      c: s.c,
-      tot: s.dist,
-      miss: false,
-      // v44：アプリの「スリークォーター」（記号 f）は、練習の表では「スリークォーター」（q）の行に入れる（前は「フル」の行に入っていた）
-      sw: s.sw === "h" || s.sw === "w" ? s.sw : "q",
-      full: s.sw !== "h" && s.sw !== "w",
-      known: false,
-    });
   });
   return o;
 }
@@ -2273,6 +2281,118 @@ function waistList() {
       })
       .join("") +
     '</table></div><p class="note">練習で腰高と言った球（ミスを除く）の、合計の真ん中です。腰高の距離を入れていない番手は、この記録（5Y単位）を使います（「記録」）。記録が3球未満の番手は、前後の番手の記録（3球以上）から割合で推定します（「推定」。v61）。どちらも無い番手だけ、スリークォーターの55%を仮に使います（「仮」）。自分で入れた番手（「入力」）が記録とちがうときは「戻す」で記録に戻せます。球が少ない番手（1〜2球）は、練習で腰高を打つたびに正確になります。</p>'
+  );
+}
+
+/* ---- v70：設定の距離と、練習の記録のずれ ----
+ * 本人の目的（12/18）「届かない場合を考えた番手選びをしたい」。勧めもキャリーも設定の距離から計算するので、
+ * 設定が記録とずれていると、どちらもずれる。ここで知らせ、押した番手だけ記録に合わせる（自動では変えない）
+ */
+const GAP_N = 5; // 記録がこの球数以上ある振りだけ比べる
+const GAP_Y = 10; // これ以上ちがうときに知らせる（Y）
+
+/** 練習の記録の、番手・振りの真ん中（"f" は練習の「スリークォーター」）。{n, med, y: 5Y単位} */
+function recDist(name, sw) {
+  const v = clubShots()
+    .filter((x) => x.k === "練習" && x.c === name && x.sw === (sw === "f" ? "q" : sw) && !x.miss && x.tot != null)
+    .map((x) => x.tot);
+  if (!v.length) return null;
+  const m = quant(v, 0.5);
+  return { n: v.length, med: Math.round(m), y: Math.round(m / 5) * 5 };
+}
+
+/** 設定と記録が GAP_Y 以上ちがう番手・振りの一覧（「このままにする」を押したものは、記録がさらに変わるまで出さない） */
+function distGaps() {
+  const o = [];
+  R.clubs.forEach((c) =>
+    ["f", "h"].forEach((sw) => {
+      const r = recDist(c.name, sw),
+        now = swDist(c, sw),
+        ok = R.gapOk && R.gapOk[c.name + sw];
+      if (!r || r.n < GAP_N || Math.abs(r.y - now) < GAP_Y) return;
+      if (ok != null && Math.abs(ok - r.y) < GAP_Y) return;
+      o.push({ name: c.name, sw, now, y: r.y, med: r.med, n: r.n });
+    }),
+  );
+  return o;
+}
+
+/** 番手の並びのおかしい所（同じ番手でハーフのほうが長い、短い番手のほうが長い番手より10Y以上飛ぶ。5Yまでは測りのばらつきとみる。仮の腰高は比べない） */
+function distOdd() {
+  const o = [],
+    cl = R.clubs.filter((c) => c.dist > 0);
+  cl.forEach((c) => {
+    if (halfOf(c) > c.dist) o.push(c.name + "：ハーフ " + halfOf(c) + "Y が、スリークォーター " + c.dist + "Y より長い");
+    if (waistOf(c) > halfOf(c)) o.push(c.name + "：腰高 " + waistOf(c) + "Y が、ハーフ " + halfOf(c) + "Y より長い");
+  });
+  Object.keys(SWING).forEach((sw) => {
+    for (let i = 1; i < cl.length; i++) {
+      const a = swDist(cl[i - 1], sw),
+        b = swDist(cl[i], sw);
+      if (sw === "w" && [cl[i - 1], cl[i]].some((c) => waistKind(c) === "kari")) continue;
+      if (b - a >= GAP_Y) o.push(SWING[sw] + "：" + cl[i].name + "（" + b + "Y）が、1つ長い " + cl[i - 1].name + "（" + a + "Y）より飛ぶ");
+    }
+  });
+  return o;
+}
+
+/** 「設定と練習の記録のずれ」の枠 */
+function gapCard() {
+  const g = distGaps(),
+    odd = distOdd();
+  if (!g.length && !odd.length && !U.gapUndo) return "";
+  return (
+    '<section class="card" id="gaps"><div class="h">設定と練習の記録のずれ</div>' +
+    (g.length
+      ? g
+          .map(
+            (x) =>
+              '<div style="display:grid;gap:4px;border-top:1px solid var(--line);padding-top:6px"><div style="font-size:14px"><b>' +
+              esc(x.name) +
+              " " +
+              SWING[x.sw] +
+              "</b>：設定 " +
+              x.now +
+              "Y ／ 記録の真ん中 " +
+              x.med +
+              "Y（" +
+              x.n +
+              '球）</div><div class="two"><button class="act" style="min-height:44px" data-gap="' +
+              esc(x.name) +
+              ":" +
+              x.sw +
+              '">' +
+              x.y +
+              'Yにする</button><button class="ghost" style="min-height:44px" data-gapok="' +
+              esc(x.name) +
+              ":" +
+              x.sw +
+              '">このままにする</button></div></div>',
+          )
+          .join("") +
+        note(
+          "練習の球（ミスと飛ばずを除く。" + GAP_N + "球以上ある振りだけ）の合計の真ん中と、設定が" + GAP_Y +
+            "Y以上ちがう番手です。番手の勧めもキャリーも設定の距離から計算します。押した番手だけ変わります。",
+        ) +
+        (g.length > 1
+          ? '<button class="' +
+            (U.gapArm ? "act" : "ghost") +
+            '" data-gapall="1">' +
+            (U.gapArm
+              ? "もう一度押すと、" + g.length + "か所を記録に合わせます（あとで戻せます）"
+              : g.length + "か所をまとめて記録に合わせる") +
+            "</button>"
+          : "")
+      : note("設定と記録の大きなずれはありません。")) +
+    (U.gapUndo
+      ? '<button class="ghost" data-gapundo="1">' + esc(U.gapUndo.name) + "を元の値に戻す</button>"
+      : "") +
+    (odd.length
+      ? '<div class="h" style="margin-top:4px">番手の並びの点検</div>' +
+        odd.map((t) => '<p class="note" style="color:var(--fg)">・' + esc(t) + "</p>").join("") +
+        note("並びが逆だと、短い番手を勧めることがあります。上のずれを直すか、下の欄で距離を直すと消えます。")
+      : "") +
+    "</section>"
   );
 }
 
