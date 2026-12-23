@@ -751,6 +751,39 @@ tr.sum td {
   padding: 6px 0;
   text-align: left;
 }
+/* v85：広い画面では、下の帯のボタンも中身の幅にそろえる */
+@media (min-width: 700px) {
+  .tabbar {
+    padding-left: max(0px, calc(50% - 320px));
+    padding-right: max(0px, calc(50% - 320px));
+  }
+}
+/* v85：スマホの横向き。高さが足りないので、上下の帯と間を詰めて、残りと勧めの番手を1画面に入れる */
+@media (orientation: landscape) and (max-height: 480px) {
+  .tabbar button {
+    min-height: 44px;
+  }
+  #scorebar > div:last-child {
+    display: none;
+  }
+  #scorebar {
+    margin: 4px auto !important;
+    padding: 3px 12px !important;
+  }
+  main {
+    gap: 6px;
+    padding-top: 4px;
+  }
+  .nav button,
+  .nav select {
+    min-height: 44px;
+    height: 44px;
+  }
+  .now {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+}
 </style></head><body>
 <main id="app"></main><div id="status" role="status"><span></span></div>
 <nav class="tabbar" aria-label="画面"><button data-view="hole" aria-current="true">ホール</button><button data-view="score" aria-current="false">スコア</button><button data-view="advice" aria-current="false">アドバイス</button><button data-view="clubs" aria-current="false">番手の距離</button><button data-view="coach" aria-current="false">コーチ</button></nav>
