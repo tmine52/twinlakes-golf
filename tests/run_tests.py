@@ -299,7 +299,12 @@ class App:
         self.ctx.set_geolocation({"latitude": pos[0], "longitude": pos[1], "accuracy": acc})
         self.g.wait_for_timeout(wait)
 
+    def more(self):
+        """ホール画面の「くわしい説明」を開いたままにする（v73）"""
+        self.js("()=>{U.keep={sug:true};render()}")
+
     def sug(self):
+        self.more()
         return self.text(".sug").replace("\n", " / ")
 
     def clip(self):
@@ -863,7 +868,7 @@ def stroke_input_v31(b, base):
           and a.count("[data-arrive]") == 0 and "番手を押して打ったあと" in a.text("#strokecard"))
     a.tap('button[data-club="1W"]', wait=120)
     check("番手を押すと1打目を記録（1打目のまま）", st() == 1 and no() == "1打目" and a.js("H(1).shots[0].c") == "1W")
-    check("到着ボタンが押せる", a.count("[data-arrive]") == 1)
+    check("到着ボタンが押せる（枠の中と、勧めの枠の同じ場所。v73）", a.count("[data-arrive]") == 2)
     check("結果は OB・池・ロスト・空振りの4つ",
           [a.g.locator("[data-res]").nth(i).inner_text() for i in range(a.count("[data-res]"))] == ["OB", "池", "ロスト", "空振り"])
     a.tap('button[data-club="3W"]', wait=120)
@@ -1313,6 +1318,7 @@ def practice_v45(b, base):
     check("勧めにミス率を添える（4U。1W はティーだけなので代わりに勧めない）", "4U：練習のミス 29%（58球）" in a.js("recMissLine('4U')") and "1W" not in a.js("recMissLine('4U')"), a.js("recMissLine('4U')"))
     check("ミス率の低い番手には、ほかの番手を添えない", "近い距離" not in a.js("recMissLine('7I')") and "7I：練習のミス" in a.js("recMissLine('7I')"))
     a.tab("hole")
+    a.more()
     check("ホール画面の勧めにミス率の行", a.count("#sugmiss") == 1 and "練習のミス" in a.text("#sugmiss"), a.sug())
     check("エラーなし", a.errors == [], a.errors)
     a.close()
@@ -2053,10 +2059,12 @@ def carry_v67(b, base):
     a.seed(st)
     check("残り143Y：7I（合計 145Y）、その下にキャリー 約130Y", a.text(".sug .c") == "7I" and a.text("#sugdst") == "145Y\nキャリー 約130Y", a.text("#sugdst"))
     check("約13Y 転がって届く計算なので、キャリーで届く番手（4U キャリー約150Y）も知らせる", "約13Y転がって届く計算" in a.text("#sugcarry") and "4U（キャリー約150Y）" in a.text("#sugcarry"), a.text("#sugcarry"))
+    a.more()
     a.tap('[data-pick="c"]')
     check("「キャリーで選ぶ」にすると 4U を勧め、保存される", a.text(".sug .c") == "4U" and a.js("R.pick") == "c" and a.js("JSON.parse(localStorage.getItem(SK)).pick") == "c" and a.count("#sugcarry") == 0, a.sug())
     a.reload()
     check("開き直しても「キャリーで選ぶ」のまま", a.js("R.pick") == "c" and a.text(".sug .c") == "4U")
+    a.more()
     a.tap('[data-pick="t"]')
     st["holes"]["7"]["rem"] = 128
     a.seed(st)
@@ -2188,6 +2196,65 @@ def review_v69(b, base):
     s.js("()=>{setCourse('adoniso');H(1).quick=10;saveRound(true);U.view='score';U.hopen=R.rid;render()}")
     check("幅320の小さいスマホでも収まる", s.width_ok(), s.js("document.documentElement.scrollWidth"))
     s.close()
+
+
+@test
+def quick_v73(b, base):
+    """v73：ホール画面の並び直し。勧めどおりに打つなら、画面を送らずに「◯で打つ」→「到着」で進める"""
+    a = App(b, base, width=360, pos=TA_T1).open()
+    a.js("()=>{setCourse('tamagawa');R.gps=false;R.swing='h';H(1);save();render()}")
+    # 1番のティーでは、ラウンド前の案内が上にある。1打記録した後は出ない
+    a.js("()=>{H(1).shots=[{c:'1W',r:'ok',pen:0,before:516,lie:'fw',sw:'h'}];H(1).arr=1;H(1).rem=340;save();render();scrollTo(0,0)}")
+    VIS = """s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),b=document.querySelector('.tabbar').getBoundingClientRect().top;return scrollY===0&&r.top>=0&&r.bottom<=b&&(t===e||e.contains(t))}"""
+    seq = []
+    for i in range(3):
+        seq.append(a.js(VIS, "[data-rec]"))
+        y1 = a.js("()=>document.querySelector('[data-rec]').getBoundingClientRect().top")
+        a.tap("[data-rec]")
+        seq.append(a.js(VIS, ".sug [data-arrive]"))
+        n1 = a.js("H(1).shots.length")
+        a.tap(".sug [data-arrive]")
+        a.tap(".sug [data-arrive]")
+        seq.append(a.js("()=>openShot(H(1))!==null") and a.js("H(1).shots.length") == n1)
+        a.wait(1600)
+        a.tap(".sug [data-arrive]")
+        seq.append(a.js("()=>openShot(H(1))===null&&H(1).shots.length") == n1)
+        a.wait(1600)
+    check("3打続けて：ボタンが見える範囲にあり、二度押しは効かず、1.5秒たてば到着になる", all(x is True for x in seq), seq)
+    check("打数と番手が勧めどおり", a.js("strokes(H(1))") == 4 and a.js("H(1).shots.slice(1).every(s=>s.r==='ok'&&s.sw==='h'&&R.clubs.some(c=>c.name===s.c))"))
+    check("残り距離の入力欄が、画面を送らずに見える", a.js(VIS, "#fix") is True and a.count("#fix") == 1)
+    a.g.fill("#fix", "95")
+    a.tap('[data-act="fix"]')
+    check("残りを入れると、勧めが変わる", a.js("rem(1)") == 95 and a.text(".rem") == "95Y")
+    y = a.js("()=>document.querySelector('[data-club]').getBoundingClientRect().top+scrollY")
+    check("番手のボタンが、v72（1055）より200以上 上にある", y < 855, y)
+    check("ラウンドの途中は、コースの選択が下にある", a.count("#csel2") == 1 and a.js("document.getElementById('csel2').getBoundingClientRect().top>document.getElementById('strokecard').getBoundingClientRect().bottom"))
+    a.tap(".more summary")
+    a.js("()=>render()")
+    check("くわしい説明は、開いたら描き直しても開いたまま", a.js("()=>document.querySelector('.more').open"))
+    a.tap('[data-act="green"]')
+    check("グリーンの上では、記録・到着・残りの入力を出さない", a.count("[data-rec]") == 0 and a.count("[data-arrive]") == 0 and a.count("#fix") == 0 and a.count("#gpsline") == 1)
+    a.tap('[data-act="ungreen"]')
+    a.tap("[data-simple='1']")
+    check("かんたん入力でも、記録・残りの入力を出さない", a.count("[data-rec]") == 0 and a.count("#fix") == 0)
+    before = a.js("strokes(H(1))")
+    a.tap("[data-q='1']")
+    a.tap("[data-simple='0']")
+    check("かんたん入力の合計が残ったまま詳しい記録に戻ると、知らせが出る", "合計%d打" % (before + 1) in a.text("#quickwarn"), a.js("strokes(H(1))"))
+    a.js("()=>{H(1).putts=0;H(1).quick=2;H(1).green=true;save();render()}")
+    for _ in range(3):
+        a.tap('[data-putt="1"]')
+    check("パットは、かんたん入力の合計より多くならない", a.js("H(1).putts") == 1)
+    a.js("()=>{H(1).green=false;H(1).qWas=0;save();render()}")
+    a.tap("#quickwarn [data-qclear]")
+    check("押すと、1打ずつの記録の打数に戻る", a.count("#quickwarn") == 0 and a.js("strokes(H(1))") == before and a.js("H(1).quick==null"))
+    a.tap('[data-act="gps"]')
+    a.wait(300)
+    check("GPSをオンにすると、GPSの行に戻り、手入力の欄は1つだけ", a.count("#fix") == 1 and "グリーン中央まで" in a.text("#gpsline"), a.text("#gpsline"))
+    a.js("()=>{setCourse('adoniso');R.cur=2;save();render()}")
+    check("座標の無いホールは、GPSがオンでも手入力の欄が上にある", a.count("#fix") == 1 and a.js("document.getElementById('fix').getBoundingClientRect().top<document.querySelector('.sug').getBoundingClientRect().top"))
+    check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
+    a.close()
 
 
 @test
