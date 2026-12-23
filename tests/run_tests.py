@@ -2199,6 +2199,35 @@ def review_v69(b, base):
 
 
 @test
+def phone_v79(b, base):
+    """v79：iPhone での拡大を防ぐ、GPS が使えない理由、画面に戻ったときの測り直し、描き直しても焦点が残る"""
+    a = App(b, base, pos=TA_T1, width=360).open()
+    a.js("()=>{setCourse('tamagawa');save();render()}")
+    small = a.js("""()=>{const o=[];for(const v of ['hole','score','advice','clubs','coach']){U.view=v;U.bkShow=true;render();document.querySelectorAll('input:not([type=file]),select,textarea').forEach(e=>{if(e.offsetWidth&&parseFloat(getComputedStyle(e).fontSize)<16)o.push(v+' '+e.id)})}U.view='hole';render();return o}""")
+    check("字を入れる欄は全部16px以上・ボタンは続けて押しても拡大されない指定", small == [] and a.js("()=>[...document.querySelectorAll('button')].every(e=>getComputedStyle(e).touchAction==='manipulation')"), small)
+    a.tap('[data-act="gps"]', wait=400)
+    check("使えるときは理由を出さない", "使っていません" not in a.text("#gpsline") and "グリーン中央まで" in a.text("#gpsline"), a.text("#gpsline"))
+    a.move(TA_T1, acc=70, wait=500)
+    check("誤差が大きいとき、残りと実測に使っていないと出す", "誤差が大きいため" in a.text("#gpsline") and a.js("fixPos()") is None, a.text("#gpsline"))
+    a.move(TA_G1, acc=6, wait=500)
+    a.js("()=>{G.at=Date.now()-45000;refreshGps()}")
+    check("位置が古いときも出す", "位置が古いため" in a.text("#gpsline") and a.js("fixPos()") is None, a.text("#gpsline"))
+    w = a.js("()=>{const w=G.watch;gpsWake();return [w,G.watch]}")
+    a.wait(500)
+    check("画面に戻ったとき、位置が古ければ測り直す", w[0] != w[1] and w[1] is not None and a.js("Date.now()-G.at<5000"), w)
+    w = a.js("()=>{const w=G.watch;gpsWake();return w===G.watch}")
+    check("位置が新しければ、測り直さない", w is True)
+    a.js("()=>document.querySelector('[data-swing=\"w\"]').focus()")
+    a.g.keyboard.press("Enter")
+    a.wait(100)
+    check("キーボードで押して描き直しても、同じボタンに焦点が残る", a.js("()=>document.activeElement.dataset.swing") == "w" and a.js("R.swing") == "w")
+    r = a.js("""()=>{R.holes={};const h=H(3);h.shots=[{c:'7I',r:'ok',pen:0,before:910,lie:'fw',sw:'h'}];h.rem=932;const x=readBackup(backupText()).cur.holes[3];return [x.rem,x.shots.length&&x.shots[0].before]}""")
+    check("遠くに立って残りが900Yを超えていても、控えから同じ値で戻る", r == [932, 910], r)
+    check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
+    a.close()
+
+
+@test
 def two_windows_v78(b, base):
     """v78：同じ記録を2つの画面で開いても、記録が消えない。保存できないときは知らせを出し続ける"""
     a = App(b, base).open()
