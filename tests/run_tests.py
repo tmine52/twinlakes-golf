@@ -2199,6 +2199,24 @@ def review_v69(b, base):
 
 
 @test
+def chart_v77(b, base):
+    """v77：残り距離の表に振りの名前と、設定が記録より長い番手の記録の距離。番手別の文が、練習の記録と合っている"""
+    a = App(b, base, width=360).open()
+    a.js("()=>{setCourse('twinlakes');R.swing='h';U.view='advice';U.adv='chart';render()}")
+    t = a.text("#app")
+    y = a.js("recDist('6I','h').y")
+    check("どの振りの距離の表か書いてある。6I ハーフは記録の距離も出る", "残り距離から番手を選ぶ（ハーフの距離）" in t and "記録では約%dY" % y in t, t[:500])
+    a.tap('[data-swing="f"]')
+    check("振りを切り替えると、表も変わる", "（スリークォーターの距離）" in a.text("#app") and a.js("bands('fw').map(x=>x[0]).join()") != "" and a.js("R.swing") == "f")
+    check("12番のメモが、谷越えの知らせと食い違わない", "7Iのハーフでは足りない" in t and a.js("()=>{R.swing='f';const x=sureCarry(R.clubs.find(c=>c.name==='7I'));R.swing='h';return x>=110&&sureCarry(R.clubs.find(c=>c.name==='5U'))>=120&&sureCarry(R.clubs.find(c=>c.name==='7I'))<110}"))
+    r = a.js("""()=>Object.fromEntries(R.clubs.map(c=>{const v=clubShots().filter(x=>x.k==='練習'&&x.c===c.name&&x.known);return [c.name,[v.filter(x=>x.miss).length/v.length,v.filter(x=>x.curve).length/v.length]]}))""")
+    irons = ["6I", "7I", "8I", "9I"]
+    check("文と記録：アイアンでは 9I のミスと曲がりがいちばん少ない・3W のミス率は 1W・5W より高い", min(irons, key=lambda c: r[c][0]) == "9I" and min(irons, key=lambda c: r[c][1]) == "9I" and r["3W"][0] > r["1W"][0] and r["3W"][0] > r["5W"][0], r)
+    check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
+    a.close()
+
+
+@test
 def tee_v76(b, base):
     """v76：ティーの勧めの番手が、今の振りで池・谷を越えない／届かないときの知らせ。前のティーでも「ティーにいる」と判定する"""
     a = App(b, base, width=360).open()
@@ -3152,7 +3170,13 @@ def offline_and_update(b, base):
         new_ver = "v" + str(int(VER[1:]) + 1)
         with open(os.path.join(site, "js", "version.js"), "w", encoding="utf8") as f:
             f.write(v.replace('"' + VER + '"', '"' + new_ver + '"'))
-        a.reload(600)       # 1回目：古い版のまま開き、裏で新しい版を取りこむ
+        a.reload(0)         # 1回目：古い版のまま開き、裏で新しい版を取りこむ
+        # v77：残り距離を入力している間は読み直さない（入力中の字が消えないように）
+        a.js("()=>{const f=document.getElementById('fix');f.focus();f.value='123'}")
+        a.wait(5000)
+        ready = a.js("caches.keys().then(k=>k.join())")
+        check("新しい版の用意ができても、入力の途中では読み直さず、字が残る", new_ver in ready and a.js("()=>document.getElementById('fix').value+APP_VER") == "123" + VER, [ready, a.js("APP_VER")])
+        a.js("()=>{const f=document.getElementById('fix');f.value='';f.blur()}")
         a.switched(new_ver)  # 取りこみが終わると、自動で読み直す
         check("新しい版に自動で入れ替わる", new_ver in a.text("#scorebar"), a.text("#scorebar"))
         keys = a.js("caches.keys()")
