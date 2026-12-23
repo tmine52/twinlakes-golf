@@ -61,7 +61,8 @@ const SIM = { r: null, n: null }; // お試しの立つ場所（r: 道のりで�
 /* ---- 状態 ---- */
 const U = { view: "hole", edit: null, arm: false }; // edit: 直している打（0から数える）
 
-let R = {
+/** 記録の、最初の形 */
+const newState = () => ({
   cv: CV,
   cur: 1, // 今のホール
   tee: "w", // 使うティー
@@ -71,7 +72,8 @@ let R = {
   swing: "f", // 番手の勧めに使うスイング（"f" スリークォーター／"h" ハーフ／"w" 腰高）。v36 から（w は v43 から）
   gl: {}, // 覚えたゴルフ用語（{用語: 1}）。v37 から
   gps: false,
-};
+});
+let R = newState();
 
 let G = { watch: null, y: null, acc: null, at: 0, err: "" };
 
@@ -111,10 +113,40 @@ function say(t, ms) {
 function save() {
   if (READ_ONLY) return;
   try {
-    localStorage.setItem(SK, JSON.stringify(R));
+    if (syncOther()) {
+      // この画面が古かった：上書きすると、ほかの画面で入れた記録が消えるので、保存せずに読み直した
+      setTimeout(() => say("ほかの画面で入れた記録を読み直しました。今の操作は入っていません。もう一度押してください。", 7000), 0);
+      return;
+    }
+    const t = JSON.stringify(R);
+    localStorage.setItem(SK, t);
+    SAVED = t;
+    SAVE_BAD = false;
   } catch (e) {
+    SAVE_BAD = true; // 画面の上に、直るまで知らせを出す（main.js の saveBadBox）
     say("この端末に保存できません。", 4000);
   }
+}
+
+/*
+ * v78：同じ記録を、2つの画面（ホーム画面のアプリと、ブラウザのタブなど）で開いているとき。
+ * 前は、古いほうの画面で何か押すと、もう一方で入れた打が消えた（古い中身で上書きしていた）。
+ */
+let SAVED; // この画面が最後に読んだ・書いた、保存場所の中身
+let SAVE_BAD = false; // 最後の保存に失敗したか
+
+/** 保存場所の中身が、ほかの画面で変わっていたら読み直す。読み直したら true */
+function syncOther() {
+  if (READ_ONLY || SAVED === undefined) return false;
+  const t = localStorage.getItem(SK);
+  if (t == null || t === SAVED) return false;
+  const x = JSON.parse(t);
+  if (!x || !x.holes || x.cv !== CV) return false; // 形のちがうもの（古い版の画面が書いたものなど）は取りこまない
+  R = Object.assign(newState(), x);
+  SAVED = t;
+  U.edit = null;
+  applyCourse();
+  return true;
 }
 
 /* スイングの選び方（v36）。11/23 のレッスン：ラウンドはハーフスイングが基本、距離がほしいときは番手を1つ上げる */
@@ -271,8 +303,9 @@ function load() {
         } else R.clubs = defClubs();
         R.cv = CV;
         save();
-      }
+      } else SAVED = raw;
     }
+    if (SAVED === undefined) SAVED = null; // まだ何も保存していない
   } catch (e) {}
 }
 

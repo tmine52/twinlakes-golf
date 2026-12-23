@@ -20,11 +20,34 @@ function render() {
   if (U.view === "hole") app.insertAdjacentHTML(roundSummary().n ? "beforeend" : "afterbegin", courseBar());
   if (DEMO) app.insertAdjacentHTML("afterbegin", demoBar());
   app.insertAdjacentHTML("beforeend", verLine());
+  if (SAVE_BAD) app.insertAdjacentHTML("afterbegin", saveBadBox());
   scoreBar();
   document
     .querySelectorAll(".tabbar button")
     .forEach((b) => b.setAttribute("aria-current", b.dataset.view === U.view));
 }
+
+/** v78：保存に失敗している間、画面の上に出し続ける知らせ（前は4秒で消え、気づかずに続けると記録が全部消えた） */
+function saveBadBox() {
+  return (
+    '<section class="card" id="savebad" style="border:2px solid var(--danger)"><p style="margin:0;font-weight:700;color:var(--danger)">記録を保存できていません</p>' +
+    '<p class="note">このままアプリを閉じると、今日の記録が消えます。端末の空き容量が足りないか、プライベートモードで開いている可能性があります。先に控えをコピーして、メモなどに貼り付けてください。</p>' +
+    '<button class="act" data-bk="copy">控えをコピー</button></section>'
+  );
+}
+
+/** v78：ほかの画面で記録が変わったら、この画面も新しくする */
+function syncNow() {
+  try {
+    if (!syncOther()) return;
+    const e = document.activeElement;
+    if (!(e && /^(INPUT|TEXTAREA)$/.test(e.tagName) && e.value !== "" && !e.readOnly)) render(); // 入力中は描き直さない
+    say("ほかの画面で入れた記録を読み直しました。", 4000);
+  } catch (er) {}
+}
+addEventListener("storage", (e) => e.key === SK && syncNow());
+addEventListener("pageshow", () => syncNow());
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && syncNow());
 
 /** 全画面のいちばん下に出す、アプリの名前・版・日付 */
 function verLine() {
