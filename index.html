@@ -334,6 +334,21 @@ dd {
   border-top: 1px solid var(--line);
   padding-top: 4px;
 }
+.mrow {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.mhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mhead span {
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
 .jump {
   position: sticky;
   top: var(--topbar, 58px); /* 上の「合計」の欄のすぐ下。高さは main.js が測って入れる */
