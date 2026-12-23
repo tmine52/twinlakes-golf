@@ -1343,7 +1343,7 @@ def pro_v55(b, base):
     a = App(b, base).open()
     check("ホール画面（1番・まだ1打もない）にラウンド前チェック", a.count('[data-gopro]') == 1 and "ラウンド前チェック" in a.text("#app"))
     a.tap('[data-gopro]')
-    check("押すと「コーチ → プロ動画」が開く", a.js("U.view") == "coach" and a.js("U.coach") == "pro" and a.count('[data-coach]') == 7)
+    check("押すと「コーチ → プロ動画」が開く", a.js("U.view") == "coach" and a.js("U.coach") == "pro" and a.count('[data-coach]') == 8)
     href = a.js("document.querySelector('#app a[href*=\"youtu\"]').getAttribute('href')")
     t = a.text("#app")
     check("YouTube へのリンクと5つのポイント（時刻つき）", href == "https://youtu.be/x8RwPqLBURc" and "1. インパクトに集中しない（最重要）" in t and "5. 力感をコントロールする" in t and "動画の 3:07-3:39" in t, href)
@@ -1638,7 +1638,7 @@ def lectures(b, base):
     """v44：「コーチ → 講座」に、フェード・ドローと 1W のプッシュスライスの打ち方講座"""
     a = App(b, base).open()
     a.tab("coach")
-    check("小さなタブが7つ（v55 でプロ動画。4列×2段）で、幅に収まる", a.count("[data-coach]") == 7 and a.width_ok())
+    check("小さなタブが8つ（v72 で「次の練習」。4列×2段）で、幅に収まる", a.count("[data-coach]") == 8 and a.width_ok())
     a.tap('[data-coach="lect"]')
     t = a.text("#app")
     heads = a.js("[...document.querySelectorAll('.lecture summary')].map(e=>e.textContent)")
@@ -1709,7 +1709,7 @@ def lessons(b, base):
     """v39：「コーチ → レッスン」で、レッスンごとに言われたことを振り返る（新しい順）"""
     a = App(b, base).open()
     a.tab("coach")
-    check("小さなタブに「レッスン」がある（v55 から7つ）", a.count('[data-coach]') == 7 and a.count('[data-coach="lesson"]') == 1)
+    check("小さなタブに「レッスン」がある（v72 から8つ）", a.count('[data-coach]') == 8 and a.count('[data-coach="lesson"]') == 1)
     a.tap('[data-coach="lesson"]')
     t = a.text("#app")
     heads = a.js("[...document.querySelectorAll('.lesson summary')].map(e=>e.textContent)")
@@ -2188,6 +2188,44 @@ def review_v69(b, base):
     s.js("()=>{setCourse('adoniso');H(1).quick=10;saveRound(true);U.view='score';U.hopen=R.rid;render()}")
     check("幅320の小さいスマホでも収まる", s.width_ok(), s.js("document.documentElement.scrollWidth"))
     s.close()
+
+
+@test
+def menu_v72(b, base):
+    """v72：練習の記録から「次の練習」を作る。「キャリーで選ぶ」の勧めの言い過ぎ"""
+    a = App(b, base, width=360).open()
+    a.tab("coach")
+    a.tap('[data-coach="menu"]')
+    for size in (40, 70, 100):
+        a.tap('[data-menu="%d"]' % size)
+        m = a.js("s=>practiceMenu(s)", size)
+        clubs = [x["c"] for x in m[1:]]
+        check("%d球：合計の球数が合い、同じ番手は1組まで（最初の 7I を除く）" % size, sum(x["n"] for x in m) == size and len(clubs) == len(set(clubs)), m)
+        check("%d球：1W が続けて出ない（コーチ「20分まで。ほかと交互に」）" % size, clubs.count("1W") <= 1)
+        check("%d球：幅に収まる" % size, a.width_ok())
+    # 直す番手の順位を、元の記録から別に計算する
+    r = a.js("()=>clubShots().filter(x=>x.k==='練習'&&x.known).map(x=>[x.c,x.sw,x.miss?1:0])")
+    g, al = {}, {}
+    for c, sw, m in r:
+        if sw in "whq":
+            g.setdefault((c, sw), []).append(m)
+            al.setdefault(sw, []).append(m)
+    rank = sorted([((sum(v[-40:]) + 10 * sum(al[k[1]]) / len(al[k[1]])) / (len(v[-40:]) + 10), k) for k, v in g.items() if len(v) >= 10 and sum(v[-40:])], reverse=True)
+    want = []
+    for _, k in rank:
+        if k[0] not in [w[0] for w in want]:
+            want.append(k)
+    got = [(x["c"], x["sw"]) for x in a.js("()=>practiceMenu(100)") if x["t"] == "直す"]
+    check("直す番手は、ミス率（平均に寄せた値）の高い順", got == want[:4], [got, want[:4]])
+    check("球が10球未満の組は「直す」に出さない", all(len(g[k]) >= 10 for k in got))
+    t = a.js("()=>menuText(40)")
+    check("コピーする文：1行目に球数、番号つき", t.startswith("次の練習（40球）\n1. 7I 腰高 10球") and t.count("\n") == 4, t)
+    check("記録が無くても止まらない", a.js("()=>{const k=PR_SHOTS;PR_SHOTS=[];const n=practiceMenu(100).length;PR_SHOTS=k;return n}") > 0)
+    # 「キャリーで選ぶ」で、合計なら届くがキャリーでは届かない距離
+    q = a.js("""()=>{setCourse('adoniso');R.pick='c';R.swing='w';const h=H(2);h.shots=[{c:'7I',r:'ok',pen:0,before:300,lie:'fw',sw:'h'}];h.arr=1;h.rem=90;const s=suggest(2);return [s.c,s.n]}""")
+    check("腰高・キャリーで選ぶ・残り90Y：「1回でグリーンへ」と言わず、転がりが要ると伝える", "1回で" not in q[1] and "キャリーで届く番手はありません" in q[1] and "転がり" in q[1], q)
+    check("エラーなし", a.errors == [], a.errors)
+    a.close()
 
 
 @test
