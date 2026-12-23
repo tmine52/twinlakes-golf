@@ -1346,6 +1346,41 @@ def trend_v46(b, base):
 
 
 @test
+def ghost_tap_v88(b, base):
+    """v88：画面が切り替わった直後の二度押しで、打っていない1打が記録されない"""
+    a = App(b, base, width=390, height=760).open()
+    green = "()=>{setCourse('tamagawa');R.bkAt=ymd();R.holes={};R.cur=4;U.view='hole';H(4).shots=[1,2,3].map(()=>({c:'7I',r:'ok',pen:0,before:150,lie:'fw',sw:'h'}));H(4).arr=3;H(4).green=true;H(4).putts=2;U.lastTap=null;U.goArm=null;U.quickAt=0;render();scrollTo(0,%d)}"
+
+    def two(sel, gap):
+        bb = a.g.locator(sel).first.bounding_box()
+        x, y = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2
+        a.g.mouse.click(x, y)
+        a.wait(gap)
+        a.g.mouse.click(x, y)
+        a.wait(80)
+
+    hit = a.js("()=>{(%s)();const y=document.querySelector('#nexthole').getBoundingClientRect();const c=y.top+y.height/2;moveTo(5);const e=document.elementFromPoint(195,c);const r=!!e.closest('[data-rec]');R.cur=4;return r}" % (green % 120))
+    check("前提：「カップに入った」と同じ場所に、次のホールの「◯で打つ」が来る", hit)
+    for gap in (80, 500, 850):
+        a.js(green % 120)
+        two("#nexthole", gap)
+        check("%dミリ秒あけた二度押し：5番へ進むだけで、記録しない" % gap, a.js("[R.cur,H(5).shots.length]") == [5, 0], a.js("[R.cur,H(5).shots.length]"))
+    check("2回目を受け付けなかったと知らせる", "受け付けていません" in a.status(), a.status())
+    a.js(green % 120)
+    two("#nexthole", 1100)
+    check("1秒以上あけて押せば、ふつうに記録できる", a.js("[R.cur,H(5).shots.length]") == [5, 1], a.js("[R.cur,H(5).shots.length]"))
+    a.js("()=>{R.holes={};R.cur=1;U.lastTap=null;U.quickAt=0;moveTo(1)}")
+    for _ in range(3):
+        a.g.click('.nav [data-go="1"]')
+    check("▶ の連打は止めない", a.js("R.cur") == 4, a.js("R.cur"))
+    a.g.click('.nav [data-go="1"]')
+    a.g.click("[data-rec]")
+    check("別の場所なら、すぐ押しても効く", a.js("[R.cur,H(5).shots.length]") == [5, 1], a.js("[R.cur,H(5).shots.length]"))
+    check("エラーなし", a.errors == [], a.errors)
+    a.close()
+
+
+@test
 def gps_back_v87(b, base):
     """v87：別の画面を見ながら球まで歩き、戻ってすぐ「到着」を押しても、残りがGPSの値になる"""
     mid = lambda f: (TA_T1[0] + (TA_G1[0] - TA_T1[0]) * f, TA_T1[1] + (TA_G1[1] - TA_T1[1]) * f)
@@ -2651,6 +2686,7 @@ def quick_v73(b, base):
     a.tap('[data-act="green"]')
     check("グリーンの上では、記録・到着・残りの入力を出さない", a.count("[data-rec]") == 0 and a.count("[data-arrive]") == 0 and a.count("#fix") == 0 and a.count("#gpsline") == 1)
     a.tap('[data-act="ungreen"]')
+    a.wait(1000)  # v88：切り替わった直後の同じ場所は、二度押しとして止まる
     a.tap("[data-simple='1']")
     check("かんたん入力でも、記録・残りの入力を出さない", a.count("[data-rec]") == 0 and a.count("#fix") == 0)
     before = a.js("strokes(H(1))")
