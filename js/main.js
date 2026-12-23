@@ -679,6 +679,20 @@ const ON_CLICK = {
       say(er.message, 7000);
     }
   },
+  menu(a) {
+    // v72：次の練習の球数
+    U.menu = Number(a.menu);
+    render();
+  },
+  async mcopy() {
+    const t = menuText(U.menu || 70);
+    try {
+      await navigator.clipboard.writeText(t);
+      say("メニューをコピーしました。", 3000);
+    } catch (er) {
+      say("コピーできませんでした。画面を写真に撮ってください。", 4000);
+    }
+  },
   async ccopy() {
     const t = courseJson();
     try {

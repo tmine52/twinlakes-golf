@@ -181,6 +181,21 @@ function suggest1(n) {
   }
   const pl = planFw(r, l),
     u = pl ? pl.u : l.find((c) => c.name === "5U") || l[Math.max(0, l.length - 3)];
+  // v72：「キャリーで選ぶ」で、合計なら届くがキャリーでは届かないとき。「1回でグリーンへ」と言い切らない
+  if (R.pick === "c" && cd(u) >= r)
+    return {
+      c: u.name,
+      n:
+        "キャリーで届く番手はありません。" +
+        u.name +
+        "はキャリー約" +
+        cy(u) +
+        "Yで、あと約" +
+        Math.max(0, r - cy(u)) +
+        "Yは転がりが要ります。手前にバンカーや池があるときは、無理をせず手前へ。",
+      rec: u.name,
+      dc: u.name,
+    };
   return {
     c: u.name + "で運ぶ",
     n:

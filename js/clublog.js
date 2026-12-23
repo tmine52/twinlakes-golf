@@ -1594,6 +1594,7 @@ const PRACTICE = [
 ];
 
 /** スイングの種類（表に出す順） */
+const SWING_ALL = { w: "腰高", h: "ハーフ", q: "スリークォーター" }; // v72：練習の記録の記号（アプリの記録の SWING とは記号がちがう）
 const SWINGS = [
   ["w", "腰高"],
   ["h", "ハーフ"],
@@ -2053,6 +2054,164 @@ function missCount(a) {
 /** 割合の表示「3/20＝15%」（数が0なら —） */
 function pct(m, n) {
   return n ? m + "/" + n + "＝" + Math.round((m / n) * 100) + "%" : "—";
+}
+
+/*
+ * v72：次の練習（練習の記録から、次に何を何球打つかを決める）
+ *   直す   … ミス率が高い番手・振り。球の少ない組が上に来すぎないよう、同じ振りの平均に寄せて比べる
+ *   決める … 100Y前後までの番手（7I〜SW）の腰高・ハーフで、距離の分かる球が少ない、またはばらつきが大きいもの
+ *   通し   … 番手を1球ごとに変える（ラウンドと同じ打ち方）
+ * コーチの教えに合わせること：1W は1回の練習で1組まで（「20分まで。ほかのクラブと交互に」）、最初は 7I の腰高（講座の順番）
+ */
+const MENU_SIZES = { 40: [2, 1, 0], 70: [3, 2, 1], 100: [4, 3, 2] }; // 球数 → [直す, 決める, 通し] の組の数（1組10球。ほかに最初の1組）
+const MENU_RECENT = 40; // ミス率は、その組の新しいほうから40球で見る（昔のミスに引きずられないように）
+const MENU_PULL = 10; // 平均へ寄せる強さ（10球ぶんの平均を足して計算する）
+const MENU_SHORT = ["7I", "8I", "9I", "PW", "AW", "SW"];
+
+/** 番手×振り（腰高・ハーフ・スリークォーター）ごとの、練習のまとめ */
+function menuGroups() {
+  const g = {},
+    all = {};
+  clubShots().forEach((x) => {
+    if (x.k !== "練習" || !x.known || !["w", "h", "q"].includes(x.sw) || !R.clubs.some((c) => c.name === x.c)) return;
+    const k = x.c + x.sw;
+    (g[k] = g[k] || { c: x.c, sw: x.sw, a: [] }).a.push(x);
+    const t = (all[x.sw] = all[x.sw] || { n: 0, m: 0 });
+    t.n++;
+    if (x.miss) t.m++;
+  });
+  return Object.keys(g).map((k) => {
+    const o = g[k],
+      r = o.a.slice(-MENU_RECENT),
+      m = r.filter((x) => x.miss),
+      avg = all[o.sw].m / all[o.sw].n,
+      v = o.a.filter((x) => !x.miss && x.tot != null).map((x) => x.tot);
+    return {
+      c: o.c,
+      sw: o.sw,
+      n: r.length,
+      m: m.length,
+      rate: (m.length + MENU_PULL * avg) / (r.length + MENU_PULL),
+      kinds: missText(m),
+      v: v.length,
+      med: v.length ? Math.round(quant(v, 0.5)) : null,
+      w: v.length > 2 ? Math.round(quant(v, 0.75) - quant(v, 0.25)) : null,
+    };
+  });
+}
+
+/** 練習のメニュー。[{ t: 種類, c: 番手, sw: 振り, n: 球数, why: 理由, goal: 目標 }] */
+function practiceMenu(size) {
+  const [nf, nd, nr] = MENU_SIZES[size] || MENU_SIZES[70],
+    G = menuGroups(),
+    has = (c) => R.clubs.some((x) => x.name === c),
+    fix = [],
+    dist = [];
+  G.filter((x) => x.n >= 10 && x.m > 0)
+    .sort((a, b) => b.rate - a.rate)
+    .forEach((x) => {
+      if (fix.length < nf && !fix.some((y) => y.c === x.c))
+        fix.push({
+          t: "直す",
+          c: x.c,
+          sw: x.sw,
+          n: 10,
+          why: "最近" + x.n + "球でミス" + x.m + "球（" + Math.round((x.m / x.n) * 100) + "%）。" + x.kinds,
+          goal: "10球でミス" + Math.max(0, Math.round((x.m / x.n) * 10) - 1) + "球以下",
+        });
+    });
+  const short = [];
+  MENU_SHORT.filter(has).forEach((c) =>
+    ["w", "h"].forEach((sw) => {
+      if (c === "7I" && sw === "w") return; // 最初の1組で打つ
+      if (fix.some((y) => y.c === c)) return; // 同じ番手ばかりにならないように
+      const x = G.find((y) => y.c === c && y.sw === sw) || { c, sw, v: 0, med: null, w: null };
+      short.push(x);
+    }),
+  );
+  // 距離の分かる球が10球より少ないものを、少ない順に。そのあとは、真ん中に対するばらつきの大きい順
+  short
+    .sort((a, b) => Math.min(a.v, 10) - Math.min(b.v, 10) || (b.w || 0) / (b.med || 1) - (a.w || 0) / (a.med || 1))
+    .forEach((x) => {
+      if (dist.length < nd && !dist.some((y) => y.c === x.c))
+        dist.push({
+          t: "決める",
+          c: x.c,
+          sw: x.sw,
+          n: 10,
+          why:
+            x.v < 10
+              ? "距離の分かる球がまだ" + x.v + "球" + (x.v >= 3 ? "（真ん中" + x.med + "Y）" : "")
+              : "真ん中" + x.med + "Yで、真ん中の半分のばらつきが" + x.w + "Y",
+          goal: x.v >= 3 ? x.med + "Y の前後5Yに、10球中5球" : "10球打って、真ん中の距離を決める",
+        });
+    });
+  const o = [];
+  if (has("7I"))
+    o.push({ t: "始め", c: "7I", sw: "w", n: 10, why: "講座の「練習の順番」の1つ目", goal: "右手が左手を追い越して、フェースを返す感覚" });
+  // 直す・決める を交互に（同じ所を続けて打ちすぎないように）
+  while (fix.length || dist.length) {
+    if (fix.length) o.push(fix.shift());
+    if (dist.length) o.push(dist.shift());
+  }
+  const r = missCount(clubShots().filter((x) => x.k === "練習" && x.rd)),
+    seq = ["1W", "5U", "7I", "9I", "AW"].filter(has);
+  if (nr && seq.length)
+    o.push({
+      t: "通し",
+      c: seq.join("→"),
+      sw: "h",
+      n: nr * 10,
+      why:
+        "ラウンドでは1球ごとに番手が変わるため" +
+        (r.n ? "（練習ラウンドのミス率は " + pct(r.m, r.n) + "）" : ""),
+      goal: "1球ごとに番手と目標を変える。打ち直しなし",
+    });
+  return o;
+}
+
+/** メニューを、送ったり貼ったりする文にする */
+function menuText(size) {
+  const o = practiceMenu(size);
+  return ["次の練習（" + o.reduce((t, x) => t + x.n, 0) + "球）"]
+    .concat(o.map((x, i) => i + 1 + ". " + x.c + " " + SWING_ALL[x.sw] + " " + x.n + "球：" + x.goal))
+    .join("\n");
+}
+
+/** コーチの「次の練習」の画面 */
+function coachMenu() {
+  const size = MENU_SIZES[U.menu] ? U.menu : 70,
+    o = practiceMenu(size),
+    last = PRACTICE.reduce((d, p) => (p.d > d ? p.d : d), "");
+  return (
+    '<section class="card" id="menu"><div class="h">次の練習（' +
+    md(last) +
+    "までの記録から）</div>" +
+    '<p class="note">ミスの多い番手と、距離がまだ決まっていない番手を、練習の記録から選んでいます。コーチから宿題が出ているときは、そちらを先に。</p>' +
+    choiceRow({ 40: "約40球", 70: "約70球", 100: "約100球" }, "menu", String(size), 44) +
+    o
+      .map(
+        (x, i) =>
+          '<div class="mrow"><div class="mhead"><b>' +
+          (i + 1) +
+          ". " +
+          esc(x.c) +
+          "　" +
+          SWING_ALL[x.sw] +
+          "</b><span>" +
+          x.t +
+          "・" +
+          x.n +
+          '球</span></div><p style="margin:0">目標：' +
+          esc(x.goal) +
+          '</p><p class="note">' +
+          esc(x.why) +
+          "</p></div>",
+      )
+      .join("") +
+    '<button class="act" data-mcopy="1">このメニューをコピー</button>' +
+    '<p class="note">1時間で70球くらいが目安です（コーチ 11/23）。「目標」のミスの数は、最近のミス率より1球少ない数です。10球だけでは当たり外れがあるので、1回できなくても気にしなくて大丈夫です。</p></section>'
+  );
 }
 
 /**

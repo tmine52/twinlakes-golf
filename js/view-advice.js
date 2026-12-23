@@ -500,6 +500,7 @@ function coachView() {
     subTabs(
       [
         ["club", "番手別"],
+        ["menu", "次の練習"], // v72
         ["base", "基本"],
         ["lesson", "レッスン"],
         ["lect", "講座"],
@@ -517,7 +518,9 @@ function coachView() {
     tabs +
     (sec === "club"
       ? coachClubs()
-      : sec === "base"
+      : sec === "menu"
+        ? coachMenu()
+        : sec === "base"
         ? coachBase()
         : sec === "word"
           ? glossaryView()
