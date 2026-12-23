@@ -11,13 +11,15 @@
   --bg: #f8f7f6;
   --surface: #fff;
   --fg: #23221e;
-  --muted: #706d65;
+  --muted: #66635b;
   --line: #d6d3d0;
   --accent: #0077c7;
   --on: #fff;
   --soft: #edebe8;
   --danger: #c42828;
   --good: #16784a;
+  --half: #1c7049; /* グラフ：ハーフ */
+  --course: #97500a; /* グラフ：コース */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -31,11 +33,16 @@
     --soft: #33363a;
     --danger: #ff8a8a;
     --good: #6dd3a0;
+    --half: #4cc48e;
+    --course: #e89a4d;
     color-scheme: dark;
   }
 }
 * {
   box-sizing: border-box;
+}
+html {
+  scroll-padding-top: calc(var(--topbar, 58px) + 6px);
 }
 body {
   margin: 0;
@@ -276,7 +283,7 @@ main {
   font-weight: 700;
 }
 #strokecard {
-  scroll-margin-top: 84px; /* 上の帯（合計打数）に、◀ 何打目 ▶ が隠れないように */
+  scroll-margin-top: 4px; /* 上の帯（合計打数）に、◀ 何打目 ▶ が隠れないように */
 }
 .res.r4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -325,8 +332,55 @@ dd {
 }
 .cl {
   border-top: 1px solid var(--line);
-  padding-top: 8px;
-  margin-top: 8px;
+  padding-top: 4px;
+}
+.jump {
+  position: sticky;
+  top: var(--topbar, 58px); /* 上の「合計」の欄のすぐ下。高さは main.js が測って入れる */
+  z-index: 4;
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 4px;
+  padding: 4px 0;
+  background: var(--bg);
+}
+.input::placeholder {
+  font-size: 13px;
+}
+.jump button {
+  min-height: 44px;
+  padding: 0 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#distcard,
+#gaps,
+#trend,
+#clist,
+#crounds,
+#bkcard {
+  scroll-margin-top: 54px;
+}
+summary.clh {
+  cursor: pointer;
+  min-height: 44px;
+  align-items: center;
+}
+summary.clh::before {
+  content: "＋";
+  color: var(--accent);
+  font-weight: 700;
+}
+details[open] > summary.clh::before {
+  content: "－";
+}
+summary.clh span {
+  margin-left: auto;
 }
 .clh {
   display: flex;
@@ -378,21 +432,21 @@ dd {
   fill: var(--muted);
 }
 .trend .tlh {
-  stroke: #2e9d6a;
+  stroke: var(--half);
   stroke-dasharray: 4 3;
 }
 .trend .rg.ph,
 .trend .mk.ph {
-  stroke: #2e9d6a;
-  fill: #2e9d6a;
+  stroke: var(--half);
+  fill: var(--half);
 }
 .legend .ph {
-  color: #2e9d6a;
+  color: var(--half);
 }
 .trend .rg.co,
 .trend .mk.co {
-  stroke: #d9822b;
-  fill: #d9822b;
+  stroke: var(--course);
+  fill: var(--course);
 }
 .legend .pf {
   color: var(--accent);
@@ -401,10 +455,11 @@ dd {
   color: var(--muted);
 }
 .legend .co {
-  color: #d9822b;
+  color: var(--course);
 }
 .lesson summary {
   cursor: pointer;
+  padding: 8px 0;
   font-size: 16px;
   padding: 4px 0;
 }
@@ -456,7 +511,7 @@ dd {
   gap: 8px;
 }
 .glh button {
-  min-height: 34px;
+  min-height: 44px;
   padding: 0 10px;
   font-size: 13px;
 }
