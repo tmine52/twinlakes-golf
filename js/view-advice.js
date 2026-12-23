@@ -521,9 +521,9 @@ function coachView() {
       "coach",
       sec,
     ) +
-    '<p class="note">' +
-    esc(COACH_NOTE) +
-    "</p></section>";
+    // v85：出典の注記は、番手別・基本のものなので、その2つの画面だけに出す
+    (sec === "club" || sec === "base" ? '<p class="note">' + esc(COACH_NOTE) + "</p>" : "") +
+    "</section>";
   app.innerHTML =
     tabs +
     (sec === "club"

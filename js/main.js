@@ -78,7 +78,7 @@ function scoreBar() {
     b.dataset.view = "score";
     b.setAttribute("aria-label", "スコアを開く");
     b.style.cssText =
-      "position:sticky;top:0;z-index:6;display:block;width:100%;margin:8px 0;padding:6px 12px;text-align:left;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;font:inherit;box-shadow:0 2px 6px rgba(0,0,0,.08)";
+      "position:sticky;top:0;z-index:6;display:block;width:100%;max-width:640px;margin:8px auto;padding:6px 12px;text-align:left;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;font:inherit;box-shadow:0 2px 6px rgba(0,0,0,.08)";
     app.parentNode.insertBefore(b, app);
   }
   let total = 0,
@@ -676,6 +676,7 @@ const ON_CLICK = {
   },
   swing(a) {
     R.swing = a.swing;
+    R.swd = ymd(); // v85：切り替えた日（別の日のラウンドへ持ち越さない）
     save();
     render();
     say("番手の勧めを、" + SWING[a.swing] + "の距離にしました。", 2500);
@@ -1125,6 +1126,9 @@ document.addEventListener("input", (e) => {
 
 load();
 applyCourse();
+// v85：まだ1打も無く、今日切り替えてもいないなら、振りはハーフから（コーチ：ラウンドはハーフが基本）。
+// 前は、新しいスマホの1番や、前の日に家で切り替えたあとの1番が、スリークォーターの距離のままだった
+if (!roundSummary().n && R.swd !== ymd()) R.swing = "h";
 render();
 if (U.clubNote) say(U.clubNote, 9000); // 番手の距離を新しい世代に合わせたときだけ
 if (R.gps) gpsOn();
