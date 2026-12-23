@@ -2058,7 +2058,7 @@ def carry_v67(b, base):
     st = phone_state(cur=7, rid=None, holes={"7": {"shots": [{"c": "1W", "r": "ok", "pen": 0, "before": 537, "lie": "fw"}], "rem": 143, "putts": 0, "green": False, "arr": 1}})
     a.seed(st)
     check("残り143Y：7I（合計 145Y）、その下にキャリー 約130Y", a.text(".sug .c") == "7I" and a.text("#sugdst") == "145Y\nキャリー 約130Y", a.text("#sugdst"))
-    check("約13Y 転がって届く計算なので、キャリーで届く番手（4U キャリー約150Y）も知らせる", "約13Y転がって届く計算" in a.text("#sugcarry") and "4U（キャリー約150Y）" in a.text("#sugcarry"), a.text("#sugcarry"))
+    check("約13Y 転がって届く計算なので、キャリーで届く番手（4U キャリー約145Y。v76：設定と練習の記録の短いほう）も知らせる", "約13Y転がって届く計算" in a.text("#sugcarry") and "4U（キャリー約145Y）" in a.text("#sugcarry"), a.text("#sugcarry"))
     a.more()
     a.tap('[data-pick="c"]')
     check("「キャリーで選ぶ」にすると 4U を勧め、保存される", a.text(".sug .c") == "4U" and a.js("R.pick") == "c" and a.js("JSON.parse(localStorage.getItem(SK)).pick") == "c" and a.count("#sugcarry") == 0, a.sug())
@@ -2196,6 +2196,37 @@ def review_v69(b, base):
     s.js("()=>{setCourse('adoniso');H(1).quick=10;saveRound(true);U.view='score';U.hopen=R.rid;render()}")
     check("幅320の小さいスマホでも収まる", s.width_ok(), s.js("document.documentElement.scrollWidth"))
     s.close()
+
+
+@test
+def tee_v76(b, base):
+    """v76：ティーの勧めの番手が、今の振りで池・谷を越えない／届かないときの知らせ。前のティーでも「ティーにいる」と判定する"""
+    a = App(b, base, width=360).open()
+    S = "([c,sw,n])=>{setCourse(c);R.swing=sw;R.tee=CO.base;R.cur=n;R.holes={};save();render();const e=document.getElementById('sugcarry');return e?e.innerText:''}"
+    t = a.js(S, ["twinlakes", "h", 12])
+    real = a.js("""()=>Object.fromEntries(['7I','6I','5U'].map(n=>{const v=clubShots().filter(x=>x.k==='練習'&&x.c===n&&x.sw==='h'&&!x.miss&&x.carry>0).map(x=>x.carry).sort((a,b)=>a-b);return [n,v[v.length>>1]]}))""")
+    cyh = a.js("()=>{R.swing='h';return sureCarry(R.clubs.find(c=>c.name==='7I'))}")
+    check("12番（谷越え約110Y）：7I のハーフはキャリーが足りないと知らせ、越える番手を出す", "約110Yが要ります" in t and "7Iのハーフはキャリー約%dY" % cyh in t and "足りません" in t and "なら越える" in t, t)
+    ok = a.js("()=>sureCarry(R.clubs.find(c=>c.name==='5U'))")
+    check("「越える」と言う番手は、実際の打球のキャリーの真ん中でも越える（設定が長すぎる 6I は出さない）", "5U（キャリー約%dY）なら越える" % ok in t and real["5U"] >= 120 and real["6I"] < 110 and abs(real["7I"] - cyh) <= 5, [t, real])
+    a.js("()=>{R.swing='h';R.holes={};R.cur=2;H(2).shots=[{c:'1W',r:'ok',pen:0,before:300,lie:'fw',sw:'h'}];H(2).arr=1;H(2).rem=152;render()}")
+    check("勧めの番手の設定が記録より10Y以上長いときは、記録の距離も添える", a.text(".sug .c") == "6I" and "6Iのハーフは、練習の記録では約125Y" in a.sug(), a.sug())
+    check("12番：スリークォーターなら越えるので、知らせない", a.js(S, ["twinlakes", "f", 12]) == "")
+    check("8番：「届かなくてよい」ホールは知らせない", a.js(S, ["twinlakes", "h", 8]) == "")
+    check("17番：刻む番手（SW）は、越えない番手として扱わない", "SW" not in a.js(S, ["twinlakes", "h", 17]))
+    t = a.js(S, ["adoniso", "h", 16])
+    check("アドニス小川16番（138Y）：8I のハーフ（記録で約115Y）では届かないと知らせる", "8Iのハーフは約115Yで、グリーン中央まで届きません" in t, t)
+    t = a.js(S, ["tamagawa", "h", 17])
+    check("玉川17番（148Y。池越えで20Y足して選ぶ）：キャリー150Yで届くのに「転がって届く」と言わない", "転がって" not in t, t)
+    # 前のティー（Green）から打つとき
+    far = a.js("""()=>{setCourse('twinlakes');R.tee='g';R.gps=true;R.holes={};const o=[];D.forEach((d,i)=>{const f=1-yards(i+1)/yardsTo(d.tc,d.gc);if(f<=0||(d.wp||[]).length)return;
+      R.cur=i+1;G.pos=[d.tc[0]+(d.gc[0]-d.tc[0])*f,d.tc[1]+(d.gc[1]-d.tc[1])*f];G.at=Date.now();G.acc=5;G.y=playYards(G.pos,d);o.push([i+1,yardsTo(d.tc,G.pos),atTee(i+1)])});return o}""")
+    check("Green ティーに立つと、Black の座標から90Y以上離れていても「ティーにいる」", all(x[2] for x in far) and any(x[1] > 90 for x in far), far)
+    check("ティーから120Y進めば「ティーにいる」ではない", a.js("()=>{R.cur=7;const d=D[6],f=.4;G.pos=[d.tc[0]+(d.gc[0]-d.tc[0])*f,d.tc[1]+(d.gc[1]-d.tc[1])*f];G.at=Date.now();return atTee(7)}") is False)
+    j = a.js("()=>{setCourse('twinlakes');return cleanCourse(JSON.parse(courseJson()),'c1').holes[11].over}")
+    check("越える距離は、コースのコピー・追加でも残る", j == 110, j)
+    check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
+    a.close()
 
 
 @test
