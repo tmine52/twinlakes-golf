@@ -205,14 +205,23 @@ function suggestCard(n, h) {
 
 /**
  * v73：勧めの枠の中のボタン。勧めの番手で打つなら、画面を送らずに1打を記録できる。
- * 打ったあとは、同じ場所が「到着」になる（二度押しで到着にならないよう、main.js で1.5秒は受け付けない）
+ * 打ったあとは、同じ場所が「到着」になる（二度押しで到着にならないよう、main.js で1秒は受け付けない）
  */
 function quickBtn(n, h, rec) {
   if (R.simple || h.green || U.edit != null) return '<div style="height:6px"></div>';
   const st = 'style="width:100%;min-height:56px;font-size:17px;margin:8px 0"';
   if (openShot(h)) return '<button class="act" data-arrive="1" ' + st + ">到着（ボールに着いた）</button>";
-  if (!rec || !R.clubs.some((c) => c.name === rec)) return '<div style="height:6px"></div>';
-  return '<button class="act" data-rec="' + esc(rec) + '" ' + st + ">" + esc(rec) + "で打つ（" + strokeNo(h, h.shots.length) + "打目を記録）</button>";
+  // 勧めが「5Uか7I」のように2本以上のときは、番手ごとにボタンを並べる（v75）
+  const l = recClubs(rec);
+  if (!l.length) return '<div style="height:6px"></div>';
+  const no = "（" + strokeNo(h, h.shots.length) + "打目を記録）",
+    b = l.map(
+      (c) =>
+        '<button class="act" data-rec="' + esc(c.name) + '" ' + st + ">" + esc(c.name) + "で打つ" + (l.length > 1 ? "" : no) + "</button>",
+    );
+  return l.length > 1
+    ? '<div style="display:grid;grid-template-columns:repeat(' + Math.min(l.length, 3) + ',minmax(0,1fr));gap:6px">' + b.join("") + "</div>"
+    : b[0];
 }
 
 /** v73：勧めの説明と、選び方の切り替え（折りたたみ。開いたままにもできる） */
@@ -275,13 +284,13 @@ function shotCard(n, h) {
     last = i === h.shots.length - 1,
     open = s && s === openShot(h),
     no = strokeNo(h, i),
-    rec = !s ? suggest(n).rec : null; // 提案している番手（新しい打のときだけ印を付ける）
+    recs = !s ? recClubs(suggest(n).rec) : []; // 提案している番手（新しい打のときだけ印を付ける）
   const clubs = byDist()
     .slice()
     .reverse()
     .map((c) => {
       const on = s && s.c === c.name,
-        isRec = rec && (c.name === rec || rec.indexOf(c.name) >= 0),
+        isRec = recs.indexOf(c) >= 0,
         off = !s && ng(c, h);
       return (
         '<button data-club="' +

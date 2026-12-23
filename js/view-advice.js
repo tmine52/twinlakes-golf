@@ -15,7 +15,7 @@ function subTabs(items, attr, cur) {
         (x) =>
           '<button class="' +
           (cur === x[0] ? "act" : "ghost") +
-          '" style="white-space:nowrap;font-size:14px;padding:0 2px" data-' +
+          '" style="white-space:nowrap;font-size:clamp(11px,3.7vw,14px);padding:0 1px" data-' +
           attr +
           '="' +
           x[0] +

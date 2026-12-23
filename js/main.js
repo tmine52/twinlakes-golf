@@ -9,7 +9,7 @@
 
 const VIEWS = { hole: holeView, score: scoreView, advice: adviceView, clubs: clubsView, coach: coachView };
 
-const QUICK_MS = 1500; // 二度押しとみなす時間（ミリ秒）
+const QUICK_MS = 1000; // 二度押しとみなす時間（ミリ秒）
 
 /** 今の画面を描き直す */
 function render() {
@@ -93,7 +93,8 @@ function scoreBar() {
 function quickTwice() {
   const t = Date.now(),
     two = t - (U.quickAt || 0) < QUICK_MS;
-  if (!two) U.quickAt = t;
+  if (two) say("続けて押されたので、記録していません。もう一度押してください。", 3000);
+  else U.quickAt = t;
   return two;
 }
 
@@ -289,7 +290,7 @@ const ON_CLICK = {
     setResult(slotOf(H(R.cur)), a.res);
   },
   rec(a) {
-    // v73：勧めの番手で打つ。同じ場所が「到着」に変わるので、続けて押した分（1.5秒以内）は受け付けない
+    // v73：勧めの番手で打つ。同じ場所が「到着」に変わるので、続けて押した分（1秒以内）は受け付けない
     if (quickTwice()) return;
     U.f4 = false;
     clubTap(a.rec);

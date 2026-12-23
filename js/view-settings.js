@@ -242,7 +242,7 @@ function backupCard() {
 /** 今のコースのラウンド記録を消す欄（2回押し） */
 function resetCard() {
   return (
-    '<section class="card"><button class="link" data-act="reset">' +
+    '<section class="card"><button class="link" style="min-height:44px" data-act="reset">' +
     (U.arm ? "もう一度押すと全ホールの記録を消します（履歴には残します）" : "ラウンド記録をすべて消す") +
     "</button></section>"
   );

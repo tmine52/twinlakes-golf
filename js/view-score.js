@@ -286,7 +286,7 @@ function distStats() {
     return '<p class="note">実測はまだありません。GPSをオンにして、球に着いたら球の場所を押すと記録します。</p>';
   const props = distProposals().length;
   return (
-    '<div class="h">番手別の実測飛距離（GPS）</div><table style="font-size:14px"><thead><tr><th>番手</th><th>回数</th><th>中央</th><th>平均</th><th>最長</th><th>最短</th></tr></thead><tbody>' +
+    '<div class="h">番手別の実測飛距離（GPS）</div><div style="overflow-x:auto"><table style="font-size:14px"><thead><tr><th>番手</th><th>回数</th><th>中央</th><th>平均</th><th>最長</th><th>最短</th></tr></thead><tbody>' +
     // v44：振りの大きさごとに分ける（前の版の sw の無い打はスリークォーター扱い）
     clubNames(L)
       .flatMap((c) =>
@@ -306,7 +306,7 @@ function distStats() {
         ]);
       })
       .join("") +
-    "</tbody></table>" +
+    "</tbody></table></div>" +
     note(
       "転がりを含む、止まった場所までの直線距離です。振りの大きさ（スリークォーター・ハーフ・腰高）ごとに分けています。" +
         "中央は、小さい順に並べた真ん中の値（1回の大きなミスに引っぱられにくい）。" +
@@ -353,7 +353,7 @@ function histBox() {
       x.a.bunker,
       x.a.miss,
       x.a.ob,
-      '<button class="ghost" style="min-height:32px;padding:0 6px;font-size:13px" data-hdel="' +
+      '<button class="ghost" style="min-height:44px;min-width:40px;padding:0 6px;font-size:14px" aria-label="この回を消す" data-hdel="' +
         esc(x.id) +
         '">' +
         (U.hdel === x.id ? "消す" : "×") +
@@ -393,9 +393,9 @@ function histBox() {
           "平均パット",
           avg((x) => x.a.putts),
         ) +
-        "</div><table><thead><tr><th>日付</th><th>打数</th><th>パ</th><th>B</th><th>空</th><th>OB</th><th></th></tr></thead><tbody>" +
+        "</div><div style=\"overflow-x:auto\"><table><thead><tr><th>日付</th><th>打数</th><th>パ</th><th>B</th><th>空</th><th>OB</th><th></th></tr></thead><tbody>" +
         rows +
-        '</tbody></table><p class="note">日付を押すと、ホールごとの内訳と振り返りが出ます。平均とベストは18ホール記録したラウンドだけで計算します。' +
+        '</tbody></table></div><p class="note">日付を押すと、ホールごとの内訳と振り返りが出ます。平均とベストは18ホール記録したラウンドだけで計算します。' +
         (names.length > 1 && !pick
           ? "パーのちがうコースが混ざるので、コースを選ぶと比べやすくなります。"
           : "") +

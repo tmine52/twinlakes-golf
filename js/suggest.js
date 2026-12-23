@@ -11,6 +11,15 @@ function byDist() {
     .sort((a, b) => cd(a) - cd(b) || o(b) - o(a));
 }
 
+/**
+ * 勧めの文（「7I」「5W/5U」「5U／7I（9I以下は不可）」など）の中の番手。
+ * v75：かっこの中は注意書きなので見ない（前は、不可の 9I にもお勧めの印が付いていた）
+ */
+function recClubs(rec) {
+  const t = rec ? String(rec).replace(/（[^）]*）/g, "") : "";
+  return R.clubs.filter((c) => t.indexOf(c.name) >= 0);
+}
+
 /** 球の場所（未設定ならFW） */
 function lieOf(h) {
   return h.lie || "fw";

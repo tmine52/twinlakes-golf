@@ -2364,8 +2364,7 @@ function recMissLine(rec) {
       const k = pr.filter((x) => x.c === c.name);
       return { c, n: k.length, r: k.length ? k.filter((x) => x.miss).length / k.length : 0 };
     };
-  const out = R.clubs
-    .filter((c) => rec === c.name || rec.indexOf(c.name) >= 0)
+  const out = recClubs(rec)
     .map(stat)
     .filter((s) => s.n >= 10)
     .map((s) => {
