@@ -145,6 +145,25 @@ main {
   border-radius: 6px;
   padding: 10px 12px;
 }
+.gps.fixrow {
+  grid-template-columns: minmax(0, 1fr) 72px 96px;
+}
+.gps.fixrow .act {
+  background: var(--accent);
+  color: var(--on);
+}
+.sughead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+}
+.more > summary {
+  cursor: pointer;
+  padding: 10px 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
 .sug .t {
   font-size: 13px;
   color: var(--muted);
