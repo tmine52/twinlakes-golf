@@ -9,12 +9,15 @@
 
 const VIEWS = { hole: holeView, score: scoreView, advice: adviceView, clubs: clubsView, coach: coachView };
 
+const QUICK_MS = 1500; // 二度押しとみなす時間（ミリ秒）
+
 /** 今の画面を描き直す */
 function render() {
   // お試しモード：ホールやコースが変わったら、立つ場所をそのホールのティーに置き直す
   if (DEMO && R.gps && SIM.n !== R.cur + "/" + CO.id) simSet(null);
   VIEWS[U.view]();
-  if (U.view === "hole") app.insertAdjacentHTML("afterbegin", courseBar());
+  // v73：ラウンドの途中は、コースの選択をいちばん下に置く（毎打使うものを上に寄せるため）
+  if (U.view === "hole") app.insertAdjacentHTML(roundSummary().n ? "beforeend" : "afterbegin", courseBar());
   if (DEMO) app.insertAdjacentHTML("afterbegin", demoBar());
   app.insertAdjacentHTML("beforeend", verLine());
   scoreBar();
@@ -85,6 +88,14 @@ function scoreBar() {
 }
 
 /* ---- ボタンの処理 ---- */
+
+/** v73：「◯で打つ」と「到着」は同じ場所に出る。二度押しで、両方が続けて効かないようにする */
+function quickTwice() {
+  const t = Date.now(),
+    two = t - (U.quickAt || 0) < QUICK_MS;
+  if (!two) U.quickAt = t;
+  return two;
+}
 
 /** v68：番手の距離を入れ直したとき、その番手のキャリーと仮の値の表示だけを新しくする（画面は作り直さない＝入力の続きができる） */
 function refreshDist(i) {
@@ -277,7 +288,14 @@ const ON_CLICK = {
     U.f4 = false;
     setResult(slotOf(H(R.cur)), a.res);
   },
+  rec(a) {
+    // v73：勧めの番手で打つ。同じ場所が「到着」に変わるので、続けて押した分（1.5秒以内）は受け付けない
+    if (quickTwice()) return;
+    U.f4 = false;
+    clubTap(a.rec);
+  },
   arrive() {
+    if (quickTwice()) return;
     const h = H(R.cur),
       i = h.shots.length - 1,
       s = h.shots[i];
@@ -363,6 +381,7 @@ const ON_CLICK = {
     const h = H(R.cur);
     startRound();
     h.putts = Math.max(0, h.putts + Number(a.putt));
+    if (h.quick != null && h.putts > h.quick - 1) h.putts = h.quick - 1; // v73：かんたん入力の合計より多くしない
     save();
     render();
   },
@@ -864,6 +883,10 @@ document.addEventListener(
   "toggle",
   (e) => {
     const t = e.target;
+    if (t.dataset && t.dataset.keep) {
+      (U.keep = U.keep || {})[t.dataset.keep] = t.open; // v73：ホール画面の「くわしい説明」
+      return;
+    }
     if (!t.dataset || !t.dataset.cl) return;
     U.clOpen = U.clOpen || {};
     if (t.open) U.clOpen[t.dataset.cl] = 1;

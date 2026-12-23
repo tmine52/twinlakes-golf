@@ -2,7 +2,7 @@
  * 「ホール」画面
  *
  * 上から順に：
- *   （お試しモードの枠） → コースの選択 → ホールの選択 → 残り距離と打数 → GPS
+ *   （お試しモードの枠） → コースの選択（v73：ラウンドの途中はいちばん下） → ホールの選択 → 残り距離と打数 → GPS（オフなら残りの入力欄）
  *   → 次の番手の提案 → 1打を記録する枠（グリーン上ではパットの枠） → 図 → 危険・狙い
  */
 
@@ -33,12 +33,15 @@ function holeView() {
         (bkPending() || !R.bkAt ? bkRemind() : "")
       : "") +
     nowCard(n, d, h) +
-    gpsCard() +
+    gpsCard(h) +
+    // v73：GPSがオンでもグリーンの座標が無いホールは、残りを手で入れるので、すぐ下に出す
+    (R.gps && !d.gc && !R.simple && !h.green ? fixCard() : "") +
     suggestCard(n, h) +
+    quickWarn(h) +
     (R.simple ? quickBox(n, h) : h.green && U.edit == null ? puttCard(n, h) : shotCard(n, h)) +
     (R.simple ? "" : feelBox(h)) +
     picCard(n) +
-    (R.simple || h.green ? "" : fixCard()) +
+    (R.simple || h.green || fixInline(h) || !d.gc ? "" : fixCard()) +
     mapBox(n) +
     hazardCard(d) +
     (DEMO
@@ -98,46 +101,116 @@ function nowCard(n, d, h) {
   );
 }
 
-/** GPSの状態と、オン／オフのボタン */
-function gpsCard() {
+/**
+ * v73：かんたん入力の合計が入っているホールで、詳しい記録の画面に戻ったときの知らせ。
+ * 合計はかんたん入力の数が優先されるので、知らせないと「記録しても打数が増えない」ように見える
+ */
+function quickWarn(h) {
+  if (R.simple || h.quick == null) return "";
   return (
-    '<div class="gps"><div class="t" id="gpsline">' +
-    esc(gpsLine()) +
-    '</div><button data-act="gps" class="' +
-    (R.gps ? "" : "off") +
-    '">GPS ' +
-    (R.gps ? "オン" : "オフ") +
-    "</button></div>"
+    '<section class="card" id="quickwarn" style="border-color:var(--danger)"><p style="margin:0;font-weight:700">このホールは、かんたん入力の「合計' +
+    h.quick +
+    '打」を使っています。</p><p class="note">1打ずつ記録しても、合計は増えません。</p>' +
+    '<button class="act" data-qclear="1">合計' +
+    h.quick +
+    "打を消して、1打ずつの記録にする</button></section>"
   );
 }
 
-/** 次の番手の提案（球の場所を押すボタンつき） */
+/** 残り距離を手で入れる場面か（GPSがオフで、まだグリーンに乗っていない） */
+function fixInline(h) {
+  return !R.gps && !R.simple && !h.green;
+}
+
+/** GPSの状態と、オン／オフのボタン。v73：GPSがオフのときは、残り距離を入れる欄をここに出す（毎打使うため） */
+function gpsCard(h) {
+  const btn =
+    '<button data-act="gps" class="' + (R.gps ? "" : "off") + '">GPS ' + (R.gps ? "オン" : "オフ") + "</button>";
+  if (fixInline(h))
+    return (
+      '<div class="gps fixrow"><input class="input" id="fix" type="number" inputmode="numeric" min="0" max="700"' +
+      ' placeholder="残りYを入力" aria-label="残りヤード（カートナビの数字）">' +
+      '<button class="act" data-act="fix">反映</button>' +
+      btn +
+      '<span id="gpsline" hidden>' +
+      esc(gpsLine()) +
+      "</span></div>"
+    );
+  return '<div class="gps"><div class="t" id="gpsline">' + esc(gpsLine()) + "</div>" + btn + "</div>";
+}
+
+/**
+ * 次の番手の提案（球の場所・振りを押すボタンつき）。
+ * v73：番手と距離をいちばん上に。毎打は使わないもの（合計／キャリーの選び方・説明）は折りたたみに入れた
+ */
 function suggestCard(n, h) {
   const s = suggest(n),
     tip = lieTip(n, h),
-    miss = h.green ? "" : recMissLine(s.rec); // v45：勧めた番手の、練習のミス率（番手は変えない）
+    miss = h.green ? "" : recMissLine(s.rec), // v45：勧めた番手の、練習のミス率（番手は変えない）
+    much = Number((/ミス (\d+)%/.exec(miss) || [])[1]) >= 25, // v73：ミスが多い番手のときは、折りたたまずに見せる
+    missLine = miss ? '<div class="n" id="sugmiss" style="margin-top:4px">' + esc(miss) + "</div>" : "";
   return (
-    '<div class="sug">' +
-    lieRow(n, h) +
-    swingRow(n, h) +
-    '<div class="t">次の番手</div><div class="c">' +
+    '<div class="sug"><div class="sughead"><div><div class="t">次の番手</div><div class="c">' +
     esc(s.c) +
-    "</div>" +
+    "</div></div>" +
     // v67：合計（キャリー＋ラン）を大きく、その下にキャリーを小さく（本人 12/18）
     (s.y
-      ? '<div id="sugdst" style="margin:-2px 0 4px;line-height:1.15"><span style="font-size:26px;font-weight:800">' +
+      ? '<div id="sugdst" style="text-align:right;line-height:1.15"><span style="font-size:26px;font-weight:800">' +
         s.y +
         'Y</span><span class="note" style="display:block;font-size:13px;margin:0">キャリー 約' +
         s.cy +
         "Y</span></div>"
       : "") +
+    "</div>" +
     (s.w ? '<div class="n" id="sugcarry" style="margin:0 0 4px;font-weight:700">' + esc(s.w) + "</div>" : "") +
     '<div class="n">' +
     esc(s.n) +
     "</div>" +
-    (tip ? '<div class="n" style="margin-top:4px;font-weight:700">' + esc(tip) + "</div>" : "") +
-    (miss ? '<div class="n" id="sugmiss" style="margin-top:4px">' + esc(miss) + "</div>" : "") +
+    (much ? missLine : "") +
+    quickBtn(n, h, s.rec) +
+    lieRow(n, h) +
+    swingRow(n, h) +
+    (h.green ? "" : suggestMore(n, h, tip, much ? "" : missLine)) +
     "</div>"
+  );
+}
+
+/**
+ * v73：勧めの枠の中のボタン。勧めの番手で打つなら、画面を送らずに1打を記録できる。
+ * 打ったあとは、同じ場所が「到着」になる（二度押しで到着にならないよう、main.js で1.5秒は受け付けない）
+ */
+function quickBtn(n, h, rec) {
+  if (R.simple || h.green || U.edit != null) return '<div style="height:6px"></div>';
+  const st = 'style="width:100%;min-height:56px;font-size:17px;margin:8px 0"';
+  if (openShot(h)) return '<button class="act" data-arrive="1" ' + st + ">到着（ボールに着いた）</button>";
+  if (!rec || !R.clubs.some((c) => c.name === rec)) return '<div style="height:6px"></div>';
+  return '<button class="act" data-rec="' + esc(rec) + '" ' + st + ">" + esc(rec) + "で打つ（" + strokeNo(h, h.shots.length) + "打目を記録）</button>";
+}
+
+/** v73：勧めの説明と、選び方の切り替え（折りたたみ。開いたままにもできる） */
+function suggestMore(n, h, tip, missLine) {
+  return (
+    '<details class="more" data-keep="sug"' +
+    (U.keep && U.keep.sug ? " open" : "") +
+    "><summary>選び方：" +
+    (R.pick === "c" ? "キャリー" : "合計") +
+    "・くわしい説明</summary>" +
+    choiceRow(PICK, "pick", R.pick, 44, "0 0 4px") + // v67：合計で選ぶ／キャリーで選ぶ
+    '<div class="note">' +
+    (R.swing === "h"
+      ? "ハーフスイングの距離で勧めています。距離がほしいときは、番手を1つ上げます。"
+      : R.swing === "w"
+        ? "腰高スイングの距離で勧めています。グリーンまわりや、傾斜・林からの短い距離に。"
+        : "スリークォーターの距離で勧めています。コーチ：ラウンドはハーフが基本、大きく振るのは1日3〜4回。") +
+    (R.pick === "c"
+      ? "キャリーで選んでいます（転がりを当てにしません。上り・濡れた芝・手前にバンカーや池があるときに）。"
+      : "") +
+    "ホールを移ると、ハーフに戻ります。" +
+    (R.simple || atTee(n) ? "" : "球の場所は、押すと到着の合図にもなります。") +
+    "</div>" +
+    (tip ? '<div class="n" style="margin-top:4px;font-weight:700">' + esc(tip) + "</div>" : "") +
+    missLine +
+    "</details>"
   );
 }
 
@@ -151,33 +224,20 @@ function swingRow(n, h) {
   const big = bigSwings();
   return (
     choiceRow(SWING, "swing", R.swing, 44, "0 0 4px") +
-    choiceRow(PICK, "pick", R.pick, 44, "0 0 4px") + // v67：合計で選ぶ／キャリーで選ぶ
-    '<div class="note" style="margin:0 0 6px">' +
-    (R.swing === "h"
-      ? "ハーフスイングの距離で勧めています。距離がほしいときは、番手を1つ上げます。"
-      : R.swing === "w"
-        ? "腰高スイングの距離で勧めています。グリーンまわりや、傾斜・林からの短い距離に。"
-        : "スリークォーターの距離で勧めています。コーチ：ラウンドはハーフが基本、大きく振るのは1日3〜4回。") +
-    (R.pick === "c"
-      ? "キャリーで選んでいます（転がりを当てにしません。上り・濡れた芝・手前にバンカーや池があるときに）。"
-      : "") +
-    '<div id="bigsw" style="margin-top:2px;font-weight:700' +
+    '<div id="bigsw" class="note" style="margin:0;font-weight:700' +
     (big >= 4 ? ";color:var(--danger)" : "") +
     '">今日の大振り（スリークォーター）：' +
     big +
     "回" +
-    (big >= 4 ? "。もう目安の4回です。ここからはハーフで。" : "（目安は1日3〜4回まで）") +
-    "</div>ホールを移ると、ハーフに戻ります。</div>"
+    (big >= 4 ? "。もう目安の4回です。ここからはハーフで。" : "") +
+    "</div>"
   );
 }
 
 /** 球の場所を押すボタンの行（球に着いた合図） */
 function lieRow(n, h) {
   if (R.simple || h.green || atTee(n)) return "";
-  return (
-    choiceRow(LIE, "lie", lieOf(h), 40, "0 0 8px") +
-    '<div class="note" style="margin:-4px 0 6px">球の場所（押すと到着の合図にもなります）</div>'
-  );
+  return choiceRow(LIE, "lie", lieOf(h), 44, "0 0 4px");
 }
 
 /** 打数の入力（◀ ▶ で何打目かを選び、番手・結果・到着を押す） */
@@ -212,7 +272,7 @@ function shotCard(n, h) {
     })
     .join("");
   const state = !s
-    ? "まだ記録していません。打つ前に番手を押すと記録します。"
+    ? ""
     : open
       ? esc(s.c) + "で記録しました。ボールに着いたら「到着」を押します。"
       : (s.r === "add" ? "番手なし" : esc(s.c)) +
@@ -238,10 +298,11 @@ function shotCard(n, h) {
     '<button class="ghost" data-sk="1" style="min-height:56px;font-size:22px"' +
     (!s ? " disabled" : "") +
     ">▶</button></div>" +
-    '<p class="note" id="strokestate" style="margin:0;color:var(--fg)">' +
-    state +
-    "</p>" +
-    '<div class="h" style="font-size:14px">番手（打つ前に押す）</div>' +
+    (state ? '<p class="note" id="strokestate" style="margin:0;color:var(--fg)">' + state + "</p>" : "") +
+    (open ? arriveBtn : "") + // v73：打ったあとに次に押すのは「到着」なので、番手より上に出す
+    '<div class="h" style="font-size:14px">' +
+    (s ? "番手（押すと直せます）" : "番手（打つ前に押す）") +
+    "</div>" +
     '<div class="clubs">' +
     clubs +
     "</div>" +
@@ -249,7 +310,7 @@ function shotCard(n, h) {
       ? '<div class="h" style="font-size:14px">この打の振り（押すと直せます）</div>' +
         choiceRow(SWING, "shotsw", s.sw || null, 44, "0 0 8px")
       : "") +
-    arriveBtn +
+    (open ? "" : arriveBtn) +
     (s && s.r !== "add" && s.r !== "f4" ? resultBox(n, h, i) : !s ? f4Box(n) : "") +
     (s
       ? '<div class="two"><button class="ghost" data-del="1" style="color:var(--danger)">この打を消す</button>' +
