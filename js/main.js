@@ -132,6 +132,20 @@ function quickTwice() {
   return two;
 }
 
+/**
+ * v88：押して画面（ホール・タブ・グリーンの上）が切り替わった直後に、同じ場所へ続けて来たタップか。
+ * 二度押しの2回目が、切り替わった先のボタンに当たって、打っていない1打が記録されるのを防ぐ
+ * （「カップに入った」の場所に、次のホールの「◯で打つ」が来る）。
+ * 同じ種類のボタン（▶ の連打など）と、キーボードの操作は止めない
+ */
+function ghostTap(e, name) {
+  const l = U.lastTap;
+  if (!l || !l.moved || !e.detail || l.name === name || Date.now() - l.at >= QUICK_MS) return false;
+  if (Math.abs(e.clientX - l.x) > 24 || Math.abs(e.clientY - l.y) > 24) return false;
+  say("続けて押されたので、2回目は受け付けていません。", 2500);
+  return true;
+}
+
 /** v68：番手の距離を入れ直したとき、その番手のキャリーと仮の値の表示だけを新しくする（画面は作り直さない＝入力の続きができる） */
 function refreshDist(i) {
   const c = R.clubs[i],
@@ -935,7 +949,12 @@ document.addEventListener("click", async (e) => {
   if (!b) return;
   const a = b.dataset,
     name = Object.keys(ON_CLICK).find((k) => a[k] != null);
-  if (name) await ON_CLICK[name](a);
+  if (!name || ghostTap(e, name)) return;
+  const was = U.view + R.cur + H(R.cur).green;
+  U.lastTap = { x: e.clientX, y: e.clientY, name, at: Date.now(), moved: false };
+  const p = ON_CLICK[name](a);
+  U.lastTap.moved = was !== U.view + R.cur + H(R.cur).green;
+  await p;
 });
 
 /*
