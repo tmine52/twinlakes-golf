@@ -1346,6 +1346,22 @@ def trend_v46(b, base):
 
 
 @test
+def legible_v86(b, base):
+    """v86：ラフで「使わない」番手の字が読める（薄くしない）。パーが小数のコースデータは断る"""
+    for dark in (False, True):
+        a = App(b, base, width=390, dark=dark).open()
+        a.js("()=>{setCourse('tamagawa');R.cur=4;H(4).shots=[{c:'1W',r:'ok',pen:0,before:380,lie:'fw',sw:'h'}];H(4).arr=1;H(4).rem=130;render()}")
+        a.tap('[data-lie="light"]')
+        q = a.js("()=>{const l=[...document.querySelectorAll('[data-club]')].map(e=>[e.textContent.includes('使わない'),+getComputedStyle(e).opacity,getComputedStyle(e).borderStyle]);return [l.filter(x=>x[0]),l.filter(x=>!x[0])]}")
+        check("使わない番手：薄くせず、点線の枠で区別する" + ("（暗い画面）" if dark else ""), len(q[0]) >= 2 and all(x[1] == 1 and x[2] == "dashed" for x in q[0]) and all(x[2] != "dashed" for x in q[1]), q)
+        a.close()
+    a = App(b, base).open()
+    r = a.js("()=>{setCourse('tamagawa');const j=JSON.parse(courseJson());const t=v=>{j.holes[3].p=v;try{parseCourse(JSON.stringify(j));return 'ok'}catch(e){return e.message}};return [t(3.7),t(4),t('4')]}")
+    check("パーが小数のコースデータは断る。整数は読める", "4番のパー" in r[0] and r[1:] == ["ok", "ok"], r)
+    a.close()
+
+
+@test
 def start_half_v85(b, base):
     """v85：1番はハーフから（新しいスマホ・別の日に切り替えたまま）。横向き・パソコンの幅でも見やすい"""
     a = App(b, base).open()
