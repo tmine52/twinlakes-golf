@@ -1110,25 +1110,25 @@ def club_log(b, base):
     a.tap('[data-clall]')
     card = a.text("#clublog")
     row = lambda c: a.js("c=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent===c);return e?e.innerText.replace(/\\n/g,' '):''}", c)
-    check("カードが出て、練習15日分・1221球とコースの実測3球をためている（v67：12/18 の120球）",
-          "練習 15回・1221球" in card and "コース 1回のGPSの実測 3球" in card, card[:120])
+    check("カードが出て、練習16日分・1316球とコースの実測3球をためている（v89：12/24 の95球）",
+          "練習 16回・1316球" in card and "コース 1回のGPSの実測 3球" in card, card[:120])
     r6 = row("6I")
-    check("6I：練習167球・当たり 119/162球（11/7 からの分。v46 から飛ばずもミス）・コースの実測2球",
-          "練習 167球" in r6 and "当たり 119/162球＝73%" in r6 and "コースの実測 2球（真ん中 156Y）" in r6, r6)
+    check("6I：練習184球・当たり 135/179球（11/7 からの分。v46 から飛ばずもミス）・コースの実測2球",
+          "練習 184球" in r6 and "当たり 135/179球＝75%" in r6 and "コースの実測 2球（真ん中 156Y）" in r6, r6)
     check("6I：新しいフルスイング（3球以上の日＝11/21 の14球。12/1 は2球なので使わない）の真ん中と幅、11/6 からの伸び",
           "11/21・14球）：真ん中 162Y" in r6 and "142〜168Y" in r6 and "11/6（3球）の 136Y から +26Y" in r6, r6)
-    check("1W：練習140球（ミス27球）・コースの実測1球・12/1 のフルと 12/8 のハーフ（12/15 は2球）", "練習 140球（当たり 113/140球＝81%）・コースの実測 1球（真ん中 240Y）" in row("1W") and "フルスイング（12/1・4球）：真ん中 166Y" in row("1W") and "ハーフ（12/8・9球）：真ん中 176Y" in row("1W"), row("1W"))
+    check("1W：練習157球（ミス34球）・コースの実測1球・12/1 のフルと 12/8 のハーフ（12/15 は2球）", "練習 157球（当たり 123/157球＝78%）・コースの実測 1球（真ん中 240Y）" in row("1W") and "フルスイング（12/1・4球）：真ん中 166Y" in row("1W") and "ハーフ（12/8・9球）：真ん中 176Y" in row("1W"), row("1W"))
     check("SW：ありえない実測（残り26Yで68Y）は入れない", "コースの実測" not in row("SW"), row("SW"))
     check("番手ごとに伸びの図がある", a.count("#clublog svg.trend") == a.count("#clublog .cl") == 12)
-    check("6I：12/11 のハーフ（12/18 は2球）の真ん中と幅、設定のハーフ", "いちばん新しいハーフ（12/11・3球）：真ん中 130Y" in r6 and "115〜137Y" in r6 and ("設定のハーフ " + str(a.js("halfOf(R.clubs.find(c=>c.name==='6I'))")) + "Y") in r6, r6)
+    check("6I：12/24 のハーフの真ん中、設定のハーフ", "いちばん新しいハーフ（12/24・5球）：真ん中 112Y" in r6 and ("設定のハーフ " + str(a.js("halfOf(R.clubs.find(c=>c.name==='6I'))")) + "Y") in r6, r6)
     v7 = a.js("()=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent==='7I');return [...e.querySelectorAll('text.vl')].map(t=>t.textContent).join(',')+'|'+e.querySelectorAll('.mk.co').length+'|'+e.querySelectorAll('.mk.ph').length+'|'+e.querySelectorAll('polyline.tlh').length}")
     check("7I の図：11/6 140・11/21 147・12/1 145・12/3 129（フル）、11/25 122・11/28 108・12/1 128・12/4 118・12/5 125・12/18 86（ハーフ）の点と、コースの点なし", v7 == "140,147,122,108,128,145,129,118,125,86|0|6|1", v7)
     # v42：振りの大きさ別の表・ミス率の一覧・練習ラウンド
     t6 = a.js("()=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent==='6I');return [...e.querySelectorAll('table.swt tr:not(.mxr)')].map(r=>[...r.children].map(c=>c.textContent).join('|')+(r.nextElementSibling&&r.nextElementSibling.className==='mxr'?'|'+r.nextElementSibling.textContent:''))}")
-    check("6I の表：腰高・ハーフ・スリークォーター・フル・その他の球数・ミス率・合計の真ん中と、その下にキャリーの真ん中（v67）", t6 == ["振り|球|真ん中合計／キャリー|ミス率", "腰高|7|103Yキャリー 85Y|1/7＝14%|ミスショット1（曲がり3）", "ハーフ|61|126Yキャリー 107Y|17/61＝28%|ダフり8・ミスショット5・飛ばず3・トップ1（曲がり12）", "スリークォーター|43|141Yキャリー 123Y|11/43＝26%|ダフり9・ミスショット2（曲がり18）", "フル|27|161Yキャリー 約147Y|7/23＝30%|ミスショット5・飛ばず3", "その他|29|128Yキャリー 約116Y|7/28＝25%|ミスショット3・ダフり3・OB1（曲がり6）"], t6)
+    check("6I の表：腰高・ハーフ・スリークォーター・フル・その他の球数・ミス率・合計の真ん中と、その下にキャリーの真ん中（v67）", t6 == ["振り|球|真ん中合計／キャリー|ミス率", "腰高|7|103Yキャリー 85Y|1/7＝14%|ミスショット1（曲がり3）", "ハーフ|66|124Yキャリー 105Y|17/66＝26%|ダフり8・ミスショット5・飛ばず3・トップ1（曲がり15）", "スリークォーター|55|141Yキャリー 123Y|12/55＝22%|ダフり9・ミスショット3（曲がり25）", "フル|27|161Yキャリー 約147Y|7/23＝30%|ミスショット5・飛ばず3", "その他|29|128Yキャリー 約116Y|7/28＝25%|ミスショット3・ダフり3・OB1（曲がり6）"], t6)
     sm = a.js("()=>[...document.querySelectorAll('#missum table.swt tr')].map(r=>(r.className==='sum'?'*':'')+[...r.children].map(c=>c.textContent).join('|'))")
-    check("ミス率の一覧：4U 29%・6I 27%・8I 26% が太字（10球以上で高い3本。v67 で 12/18 を足して 3W 24% が外れ 8I が入った）", any(x.startswith("*8I|24/93＝26%|") for x in sm) and any(x.startswith("*4U|17/58＝29%") for x in sm) and any(x.startswith("*6I|43/162＝27%|") and "飛ばず5" in x for x in sm) and any(x.startswith("3W|17/70＝24%|") for x in sm), sm)
-    check("ミス率の一覧：太字は 4U・6I・8I の3本", sorted(x.split("|")[0] for x in sm if x.startswith("*")) == ["*4U", "*6I", "*8I"] and any(x.startswith("全体|") and "258/1182＝22%" in x for x in sm), sm)
+    check("ミス率の一覧：4U 29%・3W 28%・5U 26% が太字（10球以上で高い3本。v89 で 12/24 を足して 6I・8I が外れた）", any(x.startswith("8I|27/120＝23%|") for x in sm) and any(x.startswith("*4U|17/58＝29%") for x in sm) and any(x.startswith("6I|44/179＝25%|") and "飛ばず5" in x for x in sm) and any(x.startswith("*3W|24/86＝28%|") for x in sm) and any(x.startswith("*5U|26/100＝26%|") for x in sm), sm)
+    check("ミス率の一覧：太字は 3W・4U・5U の3本", sorted(x.split("|")[0] for x in sm if x.startswith("*")) == ["*3W", "*4U", "*5U"] and any(x.startswith("全体|") and "278/1277＝22%" in x for x in sm), sm)
     pr = a.text("#prounds")
     check("練習ラウンド：12/4 の9ホール 61（+25）・ホールごとの打数・OB の数", "9ホール 61（+25）" in pr and "練習の記録の OB は 8球" in pr and a.js("[...document.querySelectorAll('#prounds table.prd tr.sum td')].map(e=>e.textContent).join(',')") == "打数,8,8,3,6,8,8,8,4,8,61", pr[:300])
     check("実力指数：12/4 のフェアウェイキープ Lv.2（同年齢平均 Lv.4）と 12/3 の安着率", "フェアウェイキープ Lv.2（同年齢平均 Lv.4）" in pr and "16のターゲット安着率 7% → 16%" in pr, pr)
@@ -1293,16 +1293,16 @@ def practice_v45(b, base):
     """v45：練習ラウンドの球の印と場面別のミス率、勧めにミス率、番手別アドバイスの数字を練習の記録から、腰高の一覧"""
     a = App(b, base).open()
     n = a.js("PRACTICE.reduce((t,p)=>t+Object.values(p.s).flat().filter(x=>x.length>4).length,0)")
-    check("練習ラウンド・実力テスト・ニアピンの印は 148球（12/1 23・12/3 21・12/4 29・12/5 19・12/7 25・12/8 22・12/9 9）", n == 148 and a.js("clubShots().filter(x=>x.rd&&x.d==='2026-12-04').length") == 29, n)
-    check("12/4 で録音からホールが分かった球（3〜5番）", a.js("clubShots().filter(x=>x.rd&&x.hole>0).map(x=>x.hole+x.c).sort().join()") == "36I,3AW,47I,47I,47I,4SW,56I,56I,56I")
-    check("OB 17球のうち12球が練習ラウンド、3球は 11/28 の 1W（振りを言っていない打ち分け）、12/15 と 12/18 の 1W が1球ずつ", a.js("clubShots().filter(x=>x.k==='練習'&&x.known&&x.mk==='ob'&&!x.rd).map(x=>x.d+x.c).join()") == "2026-11-281W,2026-11-281W,2026-11-281W,2026-12-151W,2026-12-181W"
-          and a.js("clubShots().filter(x=>x.k==='練習'&&x.known&&x.mk==='ob').length") == 17)
+    check("練習ラウンド・実力テスト・ニアピンの印は 175球（12/1 23・12/3 21・12/4 29・12/5 19・12/7 25・12/8 22・12/9 9・12/24 27）", n == 175 and a.js("clubShots().filter(x=>x.rd&&x.d==='2026-12-04').length") == 29, n)
+    check("12/4 で録音からホールが分かった球（3〜5番）", a.js("clubShots().filter(x=>x.rd&&x.hole>0&&x.d==='2026-12-04').map(x=>x.hole+x.c).sort().join()") == "36I,3AW,47I,47I,47I,4SW,56I,56I,56I")
+    check("OB 18球のうち13球が練習ラウンド・実力テスト、3球は 11/28 の 1W（振りを言っていない打ち分け）、12/15 と 12/18 の 1W が1球ずつ", a.js("clubShots().filter(x=>x.k==='練習'&&x.known&&x.mk==='ob'&&!x.rd).map(x=>x.d+x.c).join()") == "2026-11-281W,2026-11-281W,2026-11-281W,2026-12-151W,2026-12-181W"
+          and a.js("clubShots().filter(x=>x.k==='練習'&&x.known&&x.mk==='ob').length") == 18)
     a.tab("clubs")
     sc = a.js("()=>[...document.querySelectorAll('#clublog table.swt')].filter(t=>t.closest('div').previousElementSibling&&t.closest('div').previousElementSibling.previousElementSibling&&t.closest('div').previousElementSibling.previousElementSibling.id==='scene')[0]")
     rows = a.js("()=>{const h=document.getElementById('scene');let e=h.nextElementSibling.nextElementSibling;return [...e.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.textContent).join('|'))}")
-    check("場面別のミス率：打ち分け 20%（OB 3）、練習ラウンド 26%（OB 11）、12/4 は 52%、12/7 は 24%、12/8 は 36%", "\u300012/8|22|8/22＝36%|0" in rows and "\u300012/9|9|1/9＝11%|1" in rows and rows[:3] == ["場面|球|ミス率|OB", "打ち分け|1034|221/1034＝21%|5", "練習ラウンド|148|37/148＝25%|12"]
+    check("場面別のミス率：打ち分け 20%（OB 3）、練習ラウンド 26%（OB 11）、12/4 は 52%、12/7 は 24%、12/8 は 36%", "\u300012/8|22|8/22＝36%|0" in rows and "\u300012/9|9|1/9＝11%|1" in rows and rows[:3] == ["場面|球|ミス率|OB", "打ち分け|1102|234/1102＝21%|5", "練習ラウンド|175|44/175＝25%|13"]
           and rows[5] == "\u300012/4|29|15/29＝52%|8" and "\u300012/7|25|6/25＝24%|1" in rows, rows)
-    check("場面の説明の日付は記録から作る（12/9 も入る）", "ニアピン練習（12/1・12/3・12/4・12/5・12/7・12/8・12/9。" in a.text("#app"), a.text("#app")[:100])
+    check("場面の説明の日付は記録から作る（12/9 も入る）", "ニアピン練習（12/1・12/3・12/4・12/5・12/7・12/8・12/9・12/24。" in a.text("#app"), a.text("#app")[:100])
     check("練習ラウンドのカードに、その日の練習ラウンドの球", "うち練習ラウンドの球 29球" in a.text("#prounds"), a.text("#prounds")[:200])
     wl = a.text("#waistlist") + a.js("()=>document.getElementById('waistlist').nextElementSibling.innerText")
     check("腰高の一覧：入れていない番手は記録を使う（ボタンは出ない）。5U などはまだ測っていない", a.count('[data-wset]') == 0 and "まだ測っていません" in wl and "65Y（記録）" in wl, wl[:300])
@@ -1315,7 +1315,7 @@ def practice_v45(b, base):
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
     a.tab("advice")
     t = a.text("#app")
-    check("アドバイスに練習の記録の要約（6I：ミス率・練習ラウンド）", "練習の記録（" in t and "1球のみ159Y" not in t and a.js("clubFacts('6I')").find("ミス率 27%") >= 0, a.js("clubFacts('6I')"))
+    check("アドバイスに練習の記録の要約（6I：ミス率・練習ラウンド）", "練習の記録（" in t and "1球のみ159Y" not in t and a.js("clubFacts('6I')").find("ミス率 25%") >= 0, a.js("clubFacts('6I')"))
     check("アドバイス画面がスマホの幅に収まる", a.width_ok())
     check("勧めにミス率を添える（4U。1W はティーだけなので代わりに勧めない）", "4U：練習のミス 29%（58球）" in a.js("recMissLine('4U')") and "1W" not in a.js("recMissLine('4U')"), a.js("recMissLine('4U')"))
     check("ミス率の低い番手には、ほかの番手を添えない", "近い距離" not in a.js("recMissLine('7I')") and "7I：練習のミス" in a.js("recMissLine('7I')"))
@@ -1337,11 +1337,31 @@ def trend_v46(b, base):
     a.tab("clubs")
     rows = a.js("()=>{const h=document.getElementById('trend');return [...h.nextElementSibling.nextElementSibling.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.innerText.replace(/\\n(?=\\d+球)/,' ').replace(/\\n/g,'')).join('|'))}")
     check("傾向の表：日ごとに球数・ミス率・ダフり・トップ・ミスショット・飛ばず・OB と「◯球に1回」", rows[0] == "日|球|ミス率|ダフり|トップ|ミスショット|飛ばず|OB"
-          and rows[-4] == "12/11|17|35%|3 6球に1回|0|2 9球に1回|1 17球に1回|0"
-          and rows[-3] == "12/15|35|23%|3 12球に1回|0|3 12球に1回|1 35球に1回|1 35球に1回"
-          and rows[-2] == "12/18|120|28%|14 9球に1回|0|13 9球に1回|5 24球に1回|1 120球に1回" and rows[-1].startswith("全体|1182|22%|"), rows)
+          and rows[-5] == "12/11|17|35%|3 6球に1回|0|2 9球に1回|1 17球に1回|0"
+          and rows[-4] == "12/15|35|23%|3 12球に1回|0|3 12球に1回|1 35球に1回|1 35球に1回"
+          and rows[-3] == "12/18|120|28%|14 9球に1回|0|13 9球に1回|5 24球に1回|1 120球に1回" and rows[-2].startswith("12/24|95|21%|") and rows[-1].startswith("全体|1277|22%|"), rows)
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
     check("エラーなし", a.errors == [], a.errors)
+    a.close()
+
+
+@test
+def practice_v89(b, base):
+    """v89：12/24 の練習（95球。うち実力テスト27球）と実力テストの画面の写真"""
+    a = App(b, base, width=360).open()
+    p = a.js("PRACTICE.find(p=>p.d==='2026-12-24')")
+    n = {k: len(v) for k, v in p["s"].items()}
+    check("12/24：8I 27・6I 17・3W 16・1W 17・9I 3・5U 3・7I 3・SW 9（95球）", n == {"8I": 27, "6I": 17, "3W": 16, "1W": 17, "9I": 3, "5U": 3, "7I": 3, "SW": 9}, n)
+    te = [x for v in p["s"].values() for x in v if len(x) > 4]
+    check("実力テストは27球（3ホール × 9球）", len(te) == 27 and [sum(x[4] == h for x in te) for h in (1, 2, 3)] == [9, 9, 9])
+    tee = [x[1] for x in p["s"]["1W"] if len(x) > 4]
+    check("ティーショット9球の平均が、画面の写真の 161Y と合う", len(tee) == 9 and round(sum(tee) / 9) == 161, tee)
+    check("キャリーが合計より長い球は無い", all(x[0] is None or x[1] is None or x[0] <= x[1] for v in p["s"].values() for x in v))
+    a.tab("clubs")
+    t = a.text("#prounds")
+    check("実力テストの結果が画面に出る", "フェアウェイキープ率 22%" in t and "ロング 16%" in t and "ターゲットキープ率 11%" in t, t[-300:])
+    check("1W の文に、ボールとの間の気づきとコーチの目安を並べる", a.js("ADV['1W'][1].includes('体を少し離すとまっすぐ')&&ADV['1W'][1].includes('こぶし1つ')"))
+    check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
     a.close()
 
 
@@ -2591,7 +2611,7 @@ def tee_v76(b, base):
     check("8番：「届かなくてよい」ホールは知らせない", a.js(S, ["twinlakes", "h", 8]) == "")
     check("17番：刻む番手（SW）は、越えない番手として扱わない", "SW" not in a.js(S, ["twinlakes", "h", 17]))
     t = a.js(S, ["adoniso", "h", 16])
-    check("アドニス小川16番（138Y）：8I のハーフ（記録で約115Y）では届かないと知らせる", "8Iのハーフは約115Yで、グリーン中央まで届きません" in t, t)
+    check("アドニス小川16番（138Y）：8I のハーフ（記録で約105Y）では届かないと知らせる", "8Iのハーフは約105Yで、グリーン中央まで届きません" in t, t)
     t = a.js(S, ["tamagawa", "h", 17])
     check("玉川17番（148Y。池越えで20Y足して選ぶ）：キャリー150Yで届くのに「転がって届く」と言わない", "転がって" not in t, t)
     # 前のティー（Green）から打つとき
