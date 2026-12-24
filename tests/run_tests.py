@@ -1127,8 +1127,8 @@ def club_log(b, base):
     t6 = a.js("()=>{const e=[...document.querySelectorAll('#clublog .cl')].find(x=>x.querySelector('b').textContent==='6I');return [...e.querySelectorAll('table.swt tr:not(.mxr)')].map(r=>[...r.children].map(c=>c.textContent).join('|')+(r.nextElementSibling&&r.nextElementSibling.className==='mxr'?'|'+r.nextElementSibling.textContent:''))}")
     check("6I の表：腰高・ハーフ・スリークォーター・フル・その他の球数・ミス率・合計の真ん中と、その下にキャリーの真ん中（v67）", t6 == ["振り|球|真ん中合計／キャリー|ミス率", "腰高|7|103Yキャリー 85Y|1/7＝14%|ミスショット1（曲がり3）", "ハーフ|66|124Yキャリー 105Y|17/66＝26%|ダフり8・ミスショット5・飛ばず3・トップ1（曲がり15）", "スリークォーター|55|141Yキャリー 123Y|12/55＝22%|ダフり9・ミスショット3（曲がり25）", "フル|27|161Yキャリー 約147Y|7/23＝30%|ミスショット5・飛ばず3", "その他|29|128Yキャリー 約116Y|7/28＝25%|ミスショット3・ダフり3・OB1（曲がり6）"], t6)
     sm = a.js("()=>[...document.querySelectorAll('#missum table.swt tr')].map(r=>(r.className==='sum'?'*':'')+[...r.children].map(c=>c.textContent).join('|'))")
-    check("ミス率の一覧：4U 29%・3W 28%・5U 26% が太字（10球以上で高い3本。v89 で 12/24 を足して 6I・8I が外れた）", any(x.startswith("8I|27/120＝23%|") for x in sm) and any(x.startswith("*4U|17/58＝29%") for x in sm) and any(x.startswith("6I|44/179＝25%|") and "飛ばず5" in x for x in sm) and any(x.startswith("*3W|24/86＝28%|") for x in sm) and any(x.startswith("*5U|26/100＝26%|") for x in sm), sm)
-    check("ミス率の一覧：太字は 3W・4U・5U の3本", sorted(x.split("|")[0] for x in sm if x.startswith("*")) == ["*3W", "*4U", "*5U"] and any(x.startswith("全体|") and "278/1277＝22%" in x for x in sm), sm)
+    check("ミス率の一覧：4U 29%・3W 28%・5U 26% が太字（10球以上で高い3本。v89 で 12/24 を足して 6I・8I が外れた）", any(x.startswith("8I|28/120＝23%|") for x in sm) and any(x.startswith("*4U|17/58＝29%") for x in sm) and any(x.startswith("6I|44/179＝25%|") and "飛ばず5" in x for x in sm) and any(x.startswith("*3W|24/86＝28%|") for x in sm) and any(x.startswith("*5U|26/100＝26%|") for x in sm), sm)
+    check("ミス率の一覧：太字は 3W・4U・5U の3本", sorted(x.split("|")[0] for x in sm if x.startswith("*")) == ["*3W", "*4U", "*5U"] and any(x.startswith("全体|") and "279/1277＝22%" in x for x in sm), sm)
     pr = a.text("#prounds")
     check("練習ラウンド：12/4 の9ホール 61（+25）・ホールごとの打数・OB の数", "9ホール 61（+25）" in pr and "練習の記録の OB は 8球" in pr and a.js("[...document.querySelectorAll('#prounds table.prd tr.sum td')].map(e=>e.textContent).join(',')") == "打数,8,8,3,6,8,8,8,4,8,61", pr[:300])
     check("実力指数：12/4 のフェアウェイキープ Lv.2（同年齢平均 Lv.4）と 12/3 の安着率", "フェアウェイキープ Lv.2（同年齢平均 Lv.4）" in pr and "16のターゲット安着率 7% → 16%" in pr, pr)
@@ -1198,7 +1198,7 @@ def swing_waist(b, base):
     a = App(b, base).open()
     a.tab("clubs")
     ph = a.js("()=>R.clubs.map((c,i)=>c.name+':'+document.querySelector('[data-waist=\"'+i+'\"]').placeholder)")
-    check("腰高の欄が12番手ぶん。練習の記録（9I 65・8I 60・AW 45・PW 55・7I 85（v67：12/18 で5球））、v61：3球未満は推定（SW 30）、無い 5U などは（仮）", len(ph) == 12 and "9I:65 記録" in ph and "8I:60 記録" in ph and "AW:45 記録" in ph and "PW:55 記録" in ph and "SW:30 推定" in ph and "7I:85 記録" in ph and any(x.startswith("5U:") and x.endswith(" 仮") for x in ph), ph)
+    check("腰高の欄が12番手ぶん。練習の記録（9I 65・8I 65（v90：12/24 で12球）・AW 45・PW 55・7I 85（v67：12/18 で5球））、v61：3球未満は推定（SW 30）、無い 5U などは（仮）", len(ph) == 12 and "9I:65 記録" in ph and "8I:65 記録" in ph and "AW:45 記録" in ph and "PW:55 記録" in ph and "SW:30 推定" in ph and "7I:85 記録" in ph and any(x.startswith("5U:") and x.endswith(" 仮") for x in ph), ph)
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
     i9 = a.js("R.clubs.findIndex(c=>c.name==='9I')")
     a.js("""i=>{const e=document.querySelector('[data-waist="'+i+'"]');e.value='60';e.dispatchEvent(new Event('change',{bubbles:true}))}""", i9)
@@ -1300,7 +1300,7 @@ def practice_v45(b, base):
     a.tab("clubs")
     sc = a.js("()=>[...document.querySelectorAll('#clublog table.swt')].filter(t=>t.closest('div').previousElementSibling&&t.closest('div').previousElementSibling.previousElementSibling&&t.closest('div').previousElementSibling.previousElementSibling.id==='scene')[0]")
     rows = a.js("()=>{const h=document.getElementById('scene');let e=h.nextElementSibling.nextElementSibling;return [...e.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.textContent).join('|'))}")
-    check("場面別のミス率：打ち分け 20%（OB 3）、練習ラウンド 26%（OB 11）、12/4 は 52%、12/7 は 24%、12/8 は 36%", "\u300012/8|22|8/22＝36%|0" in rows and "\u300012/9|9|1/9＝11%|1" in rows and rows[:3] == ["場面|球|ミス率|OB", "打ち分け|1102|234/1102＝21%|5", "練習ラウンド|175|44/175＝25%|13"]
+    check("場面別のミス率：打ち分け 20%（OB 3）、練習ラウンド 26%（OB 11）、12/4 は 52%、12/7 は 24%、12/8 は 36%", "\u300012/8|22|8/22＝36%|0" in rows and "\u300012/9|9|1/9＝11%|1" in rows and rows[:3] == ["場面|球|ミス率|OB", "打ち分け|1102|235/1102＝21%|5", "練習ラウンド|175|44/175＝25%|13"]
           and rows[5] == "\u300012/4|29|15/29＝52%|8" and "\u300012/7|25|6/25＝24%|1" in rows, rows)
     check("場面の説明の日付は記録から作る（12/9 も入る）", "ニアピン練習（12/1・12/3・12/4・12/5・12/7・12/8・12/9・12/24。" in a.text("#app"), a.text("#app")[:100])
     check("練習ラウンドのカードに、その日の練習ラウンドの球", "うち練習ラウンドの球 29球" in a.text("#prounds"), a.text("#prounds")[:200])
@@ -1339,7 +1339,7 @@ def trend_v46(b, base):
     check("傾向の表：日ごとに球数・ミス率・ダフり・トップ・ミスショット・飛ばず・OB と「◯球に1回」", rows[0] == "日|球|ミス率|ダフり|トップ|ミスショット|飛ばず|OB"
           and rows[-5] == "12/11|17|35%|3 6球に1回|0|2 9球に1回|1 17球に1回|0"
           and rows[-4] == "12/15|35|23%|3 12球に1回|0|3 12球に1回|1 35球に1回|1 35球に1回"
-          and rows[-3] == "12/18|120|28%|14 9球に1回|0|13 9球に1回|5 24球に1回|1 120球に1回" and rows[-2].startswith("12/24|95|21%|") and rows[-1].startswith("全体|1277|22%|"), rows)
+          and rows[-3] == "12/18|120|28%|14 9球に1回|0|13 9球に1回|5 24球に1回|1 120球に1回" and rows[-2].startswith("12/24|95|22%|") and rows[-1].startswith("全体|1277|22%|"), rows)
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
     check("エラーなし", a.errors == [], a.errors)
     a.close()
@@ -1356,6 +1356,7 @@ def practice_v89(b, base):
     check("実力テストは27球（3ホール × 9球）", len(te) == 27 and [sum(x[4] == h for x in te) for h in (1, 2, 3)] == [9, 9, 9])
     tee = [x[1] for x in p["s"]["1W"] if len(x) > 4]
     check("ティーショット9球の平均が、画面の写真の 161Y と合う", len(tee) == 9 and round(sum(tee) / 9) == 161, tee)
+    check("v90：8I の最初の8球は腰高（本人が確認）", [x[3] for x in p["s"]["8I"]][:9] == ["w"] * 8 + ["h"])
     check("キャリーが合計より長い球は無い", all(x[0] is None or x[1] is None or x[0] <= x[1] for v in p["s"].values() for x in v))
     a.tab("clubs")
     t = a.text("#prounds")
@@ -1631,7 +1632,7 @@ def practice_v58(b, base):
     g = a.js("GDR_LEVELS.find(x=>x.d==='2026-12-09')")
     check("実力指数 12/9：Lv.02、ドライビング 2（平均3）・FW 2（平均3）・グリーン周辺 2・パッティング 1、テストの最大 207Y・平均 206Y",
           g["total"] == "Lv.02／ビギナー" and g["items"] == [["ドライビング", 2, 3], ["フェアウェイキープ", 2, 3], ["グリーン周辺", 2, 2], ["パッティング", 1, 2]] and "最大 207Y・平均 206Y" in g["note"], g)
-    check("8I の腰高が練習の記録（60Y）になる", a.js("waistKind(R.clubs.find(c=>c.name==='8I'))") == "rec" and a.js("waistOf(R.clubs.find(c=>c.name==='8I'))") == 60)
+    check("8I の腰高が練習の記録（65Y。v90 までは 60Y）になる", a.js("waistKind(R.clubs.find(c=>c.name==='8I'))") == "rec" and a.js("waistOf(R.clubs.find(c=>c.name==='8I'))") == 65)
     check("本人の振り返り（フォロースルー・トップの角度）が説明に入る", "フォロースルー" in p["note"] and "トップの角度" in p["note"])
     check("エラーなし", a.errors == [], a.errors)
     a.close()
@@ -1677,8 +1678,8 @@ def waist_v57(b, base):
     """v57：腰高の距離を練習の記録から。本人の指摘（12/9）「腰高もやっているのに、なぜ（仮）なのか」"""
     a = App(b, base).open()
     rec = a.js("()=>Object.fromEntries(R.clubs.map(c=>[c.name,waistRec(c.name)]).filter(x=>x[1]))")
-    check("腰高の記録がある番手：9I 28球・8I 6球（12/9）・PW 9球・AW 12球（v67：12/18 で+6）・SW 2球・6I 6球・7I 5球（v67：12/18 で+4）（ミスと飛ばずを除く）",
-          {k: v["n"] for k, v in rec.items()} == {"9I": 28, "8I": 6, "PW": 9, "AW": 12, "SW": 2, "6I": 6, "7I": 5}, rec)
+    check("腰高の記録がある番手：9I 28球・8I 12球（v90：12/24 で+6）・PW 9球・AW 12球（v67：12/18 で+6）・SW 2球・6I 6球・7I 5球（v67：12/18 で+4）（ミスと飛ばずを除く）",
+          {k: v["n"] for k, v in rec.items()} == {"9I": 28, "8I": 12, "PW": 9, "AW": 12, "SW": 2, "6I": 6, "7I": 5}, rec)
     check("真ん中：9I 63Y→65・PW 55・AW 46Y→45・SW 21Y→20", rec["9I"]["y"] == 65 and rec["PW"]["y"] == 55 and rec["AW"]["y"] == 45 and rec["SW"]["y"] == 20, rec)
     check("5U は腰高の記録が無い（（仮）のまま）。8I は 12/9 から記録", a.js("waistKind(R.clubs.find(c=>c.name==='5U'))") == "kari" and a.js("waistKind(R.clubs.find(c=>c.name==='8I'))") == "rec")
     pw = a.js("()=>PRACTICE.find(p=>p.d==='2026-11-25').s.PW.filter(x=>x[3]==='w').length")
