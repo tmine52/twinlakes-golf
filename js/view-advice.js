@@ -193,11 +193,17 @@ function advicePrep() {
     "/" +
     all +
     "。押すと ✓ が付きます（もう一度押すと外れます）。</p>" +
-    (p.date < ymd() // v68：終わったラウンド
+    (p.cancel // v92：中止になったラウンド
+      ? '<p class="note" id="prepcancel" style="font-weight:700;color:var(--danger)">' +
+        esc(p.cancel) +
+        '</p><p class="note">中身は次のラウンド用に残してあります。日付と時刻は、中止になった日のものです。</p>'
+      : p.date < ymd() // v68：終わったラウンド
       ? '<p class="note" id="prepdone" style="font-weight:700">このラウンドの日は過ぎました。チェックとメモは残してあります。</p>'
       : "") +
     '<p class="note" style="font-weight:700">いちばん大事：傾斜の打ち方（このページのいちばん下）。練習場でも、ボールの位置と短く・長く持つのを確かめておきます。</p>' +
-    '<div class="h" style="margin-top:8px">時刻</div>' +
+    '<div class="h" style="margin-top:8px">時刻' +
+    (p.cancel ? "（中止になった日の予定）" : "") +
+    "</div>" +
     '<table class="swt" style="font-size:14px">' +
     p.times
       .map(

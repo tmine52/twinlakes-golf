@@ -54,8 +54,8 @@ function preCard(n) {
         "」…。打つ前にプロの動画のポイントを見直します。",
     ) +
     '<button class="ghost" data-gopro="1">プロ動画のポイントを見る</button>' +
-    // v59：当日の準備があるコースは、準備の画面へのボタンも出す（v68：その日が過ぎたら出さない）
-    (CO.prep && !(CO.prep.date < ymd())
+    // v59：当日の準備があるコースは、準備の画面へのボタンも出す（v68：その日が過ぎたら出さない。v92：中止なら出さない）
+    (CO.prep && !CO.prep.cancel && !(CO.prep.date < ymd())
       ? '<button class="ghost" data-goprep="1" style="margin-top:6px">' + esc(CO.prep.title) + "を見る</button>"
       : "") +
     "</section>" +
