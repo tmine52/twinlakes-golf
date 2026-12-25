@@ -1796,7 +1796,7 @@ def slope_bk_v61(b, base):
     check("ホール1番（ラウンド前・控えがまだ）に、記録の控えのカード", a.count("#bkremind") == 1 and "控えがまだです" in a.text(".pre > summary"))
     a.tap(".pre > summary")
     check("開くと、控えのカードが読める", "まだ取っていません" in a.text("#bkremind"))
-    a.js("()=>{ymd=()=>'2026-12-22';render()}")
+    a.js("()=>{delete CO.prep.cancel;ymd=()=>'2026-12-22';render()}")  # v92：中止でないラウンドの動きを確かめる
     check("描き直しても、開いたまま", a.g.is_visible("[data-goprep]"))
     a.tap("[data-goprep]")
     check("当日準備に、記録の控えと傾斜の打ち方がある", a.count("#bkremind") == 1 and a.count("#slope") == 1 and "いちばん大事：傾斜の打ち方" in a.text("#prep") and "記録の控えを取る" in a.text("#prep"))
@@ -1829,7 +1829,17 @@ def practice_v60(b, base):
 def prep_v59(b, base):
     """v59：12/22（アドニス小川CC）当日の準備を1枚に。チェック・パターの歩数のメモ・写真。ホール1番から開ける。控えにも入る"""
     a = App(b, base).open()
-    a.js("()=>{ymd=()=>'2026-12-23';setCourse('adoniso');R.cur=1;render()}")
+    # v92：12/22 は中止。画面に出し、中身は残す
+    a.js("()=>{ymd=()=>'2026-12-22';setCourse('adoniso');R.cur=1;render()}")
+    check("v92：中止なら、当日でもホール1番に準備のボタンを出さない", a.count("[data-goprep]") == 0)
+    a.tab("advice")
+    a.tap('[data-adv="prep"]')
+    c = a.text("#prep")
+    check("v92：「12/22 は中止」と出し、時刻・チェック10個・パターの欄は残す", a.text("#prepcancel") == "12/22 は中止" and "次のラウンド用に残してあります" in c and "中止になった日の予定" in c and "9:15" in c and a.count("[data-prep]") == 10 and a.count("[data-pputt]") == 3 and a.count("#prepdone") == 0, c[:300])
+    check("v92：中止の表示がスマホの幅に収まる", a.width_ok())
+    a.tab("hole")
+    # ここからは、中止でないラウンドの動き（次のラウンドでも使う）
+    a.js("()=>{delete CO.prep.cancel;U.adv=null;ymd=()=>'2026-12-23';setCourse('adoniso');R.cur=1;render()}")
     check("v68：その日が過ぎたら、ホール1番に「当日の準備を見る」を出さない", a.count("[data-goprep]") == 0)
     a.tab("advice")
     a.tap('[data-adv="prep"]')
