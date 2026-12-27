@@ -1145,7 +1145,7 @@ def coach_1123(b, base):
     a.tab("coach")
     a.tap('[data-coach="base"]')
     t = a.text("#app")
-    check("資料の注記：レッスンごとの内容は「レッスン」にある", "レッスンごとの内容は「レッスン」（10/25〜12/13の9回）" in t, t[:200])
+    check("資料の注記：レッスンごとの内容は「レッスン」にある", "レッスンごとの内容は「レッスン」（10/25〜12/27の10回）" in t, t[:200])
     check("11/23 の教えが7つ出る", a.js("[...document.querySelectorAll('dt')].filter(d=>d.textContent.includes('（11/23）')).length") == 7)
     check("ハーフスイングを基本・番手を1つ上げる", "ハーフスイングを基本にする" in t and "番手を1つ上げる" in t)
     check("前からの教え（構えの手順）も残っている", "二の腕がわき腹に軽くつく" in t)
@@ -1347,6 +1347,27 @@ def trend_v46(b, base):
 
 
 @test
+def lesson_v93(b, base):
+    """v93：12/27 の個人レッスン（ドライバーは内側から・体を離す）。前の教え「近づける」を、今の教えとして出さない"""
+    a = App(b, base, width=360).open()
+    check("12/27 のレッスンがいちばん新しい（全10回）", a.js("LESSONS[0].d") == "2026-12-27" and a.js("LESSONS.length") == 10)
+    c = "".join(a.js("COACH['1W']"))
+    check("1W の教えは「こぶし1つ〜1つ半」「内側から」。「体をクラブに近づける」は無い", "こぶし1つ〜1つ半" in c and "内側から" in c and "近づける" not in c, c)
+    check("AW の教えに「手で返さない」", "手で返さない" in "".join(a.js("COACH.AW")))
+    check("11/08 の「近づける」には、12/27 の訂正を添える", a.js("LESSONS.find(l=>l.d==='2026-11-08').next.filter(x=>x.includes('近づける')).every(x=>x.includes('12/27'))"))
+    a.tab("clubs")
+    a.js("()=>{document.querySelector('#drvchk').open=true}")
+    t = a.js("()=>[...document.querySelectorAll('#drvchk li b')].map(x=>x.textContent)")
+    check("飛ばない日の確かめ順：先頭が「体と手の間」、通り道と回りきりが入る", t[0] == "体と手の間" and "通り道" in t and "回りきり" in t and len(t) == 8, t)
+    check("番手の距離の画面が幅に収まる", a.width_ok())
+    a.tab("coach")
+    a.js("()=>{document.querySelectorAll('[data-coach]').forEach(b=>{if(b.textContent.includes('レッスン'))b.click()})}")
+    a.wait(200)
+    check("レッスンの画面に 12/27 が出て、幅に収まる・エラーなし", "12/27（日）" in a.text("#app") and "横からゆるやかに" in a.text("#app") and a.width_ok() and a.errors == [], a.errors)
+    a.close()
+
+
+@test
 def practice_v91(b, base):
     """v91：12/25 の練習（98球。うち実力テスト27球）・1番ウッドの調子（日ごと）・実力テストの移り変わり"""
     a = App(b, base, width=360).open()
@@ -1403,7 +1424,7 @@ def practice_v89(b, base):
     a.js("()=>{document.querySelector('#lvold').open=true}")
     t = a.text("#prounds")
     check("実力テストの結果が画面に出る", "フェアウェイキープ率 22%" in t and "ロング 16%" in t and "ターゲットキープ率 11%" in t, t[-300:])
-    check("1W の文に、ボールとの間の気づきとコーチの目安を並べる", a.js("ADV['1W'][1].includes('体を少し離すとまっすぐ')&&ADV['1W'][1].includes('こぶし1つ')"))
+    check("1W の文に、ボールとの間の気づきとコーチの目安を並べる", a.js("ADV['1W'][1].includes('体を少し離すとまっすぐ')&&ADV['1W'][1].includes('こぶし1つ〜1つ半')"))
     check("横にはみ出さない・エラーなし", a.width_ok() and a.errors == [], a.errors)
     a.close()
 
@@ -1913,7 +1934,7 @@ def plan_v49(b, base):
     a.tab("coach")
     a.tap('[data-coach="lesson"]')
     t = a.text("#app")
-    check("レッスン：全部の「次に意識すること」を1枚に（新しい順）", "次に意識すること（全9回・新しい順）" in t and t.find("12/6（日）") < t.find("10/25（日）"), t[:300])
+    check("レッスン：全部の「次に意識すること」を1枚に（新しい順）", "次に意識すること（全10回・新しい順）" in t and t.find("12/6（日）") < t.find("10/25（日）"), t[:300])
     check("11/22 は大塩コーチ（v63）", "11/22（日）　WeGolf・大塩コーチ（今村コーチの代わり）" in t and "大島" not in t)
     check("アプリのどこにも「大島」が残っていない（v64）", a.js("JSON.stringify(LESSONS).includes('大島')") is False)
     check("エラーなし", a.errors == [], a.errors)
@@ -1962,28 +1983,28 @@ def lectures(b, base):
 
 @test
 def glossary(b, base):
-    """v37：「コーチ → 用語」で、ゴルフ用語を覚える・さがす。覚えた用語は保存される（v48 で 203語）"""
+    """v37：「コーチ → 用語」で、ゴルフ用語を覚える・さがす。覚えた用語は保存される（v48 で 204語）"""
     a = App(b, base).open()
     a.tab("coach")
     a.tap('[data-coach="word"]')
     total = a.js("GLOSSARY.length")
-    check("用語の画面が出る（203語・最初は覚える）", total == 203 and "覚えた用語 0 / 203" in a.text("#app") and a.count("#glterm") == 1)
+    check("用語の画面が出る（204語・最初は覚える）", total == 204 and "覚えた用語 0 / 204" in a.text("#app") and a.count("#glterm") == 1)
     first = a.text("#glterm")
     check("最初は意味を隠している", a.count("[data-gshow]") == 1 and a.count(".glmean") == 0)
     a.tap("[data-gshow]")
     check("「意味を見る」で意味が出る", a.count(".glmean") == 1 and a.count("[data-gknow]") == 2)
     a.tap('[data-gknow="1"]')
-    check("「覚えた」で保存され、次の用語へ", a.js("k=>!!R.gl[k]", first) and a.text("#glterm") != first and "覚えた用語 1 / 203" in a.text("#app"))
+    check("「覚えた」で保存され、次の用語へ", a.js("k=>!!R.gl[k]", first) and a.text("#glterm") != first and "覚えた用語 1 / 204" in a.text("#app"))
     second = a.text("#glterm")
     a.tap("[data-gshow]")
     a.tap('[data-gknow="0"]')
-    check("「まだ」は覚えたに入らない", not a.js("k=>!!R.gl[k]", second) and "覚えた用語 1 / 203" in a.text("#app"))
+    check("「まだ」は覚えたに入らない", not a.js("k=>!!R.gl[k]", second) and "覚えた用語 1 / 204" in a.text("#app"))
     a.reload()
     a.tab("coach")
     a.tap('[data-coach="word"]')
-    check("開き直しても覚えた用語は残る", "覚えた用語 1 / 203" in a.text("#app") and a.js("JSON.parse(localStorage.getItem(SK)).gl")[first] == 1)
+    check("開き直しても覚えた用語は残る", "覚えた用語 1 / 204" in a.text("#app") and a.js("JSON.parse(localStorage.getItem(SK)).gl")[first] == 1)
     a.tap('[data-gm="list"]')
-    check("一覧に全部の用語", a.count(".glitem") == 203 and "203件" in a.text("#glcount"))
+    check("一覧に全部の用語", a.count(".glitem") == 204 and "204件" in a.text("#glcount"))
     a.g.fill("[data-gq]", "フェード")
     a.wait(60)
     vis = a.js("[...document.querySelectorAll('.glitem')].filter(e=>!e.hidden).map(e=>e.querySelector('b').textContent)")
@@ -2019,11 +2040,14 @@ def lessons(b, base):
     a.tap('[data-coach="lesson"]')
     t = a.text("#app")
     heads = a.js("[...document.querySelectorAll('.lesson summary')].map(e=>e.textContent)")
-    check("レッスンが新しい順（12/13 → 12/6 → 11/29 → 11/23 → 11/22 → 11/15 → 11/08 → 11/01 → 10/25）", [h.split("　")[0] for h in heads] == ["12/13（日）", "12/6（日）", "11/29（日）", "11/23（月）", "11/22（日）", "11/15（日）", "11/8（日）", "11/1（日）", "10/25（日）"] and "大塩コーチ" in heads[0] and "今村コーチ" in heads[1] and "大塩コーチ" in heads[4] and "体験" in heads[8] and "大塩コーチ" in heads[8] and not any("大島" in h for h in heads), heads)
-    check("前書き：全9回・まとめは「基本」", "全9回分" in t and "「基本」です" in t, t[:300])
-    check("いちばん新しいレッスン（12/13）だけ開いている", a.js("[...document.querySelectorAll('.lesson details')].map(d=>d.open).join(',')") == "true,false,false,false,false,false,false,false,false")
-    check("12/13：次に意識すること（リズム・左右対称・最下点）とレッスンカルテが開いて見える", "無理にでもかなりゆっくり振る" in t and "レッスンカルテ" in t, t[:300])
+    check("レッスンが新しい順（12/27 → 12/13 → 12/6 → 11/29 → 11/23 → 11/22 → 11/15 → 11/08 → 11/01 → 10/25）", [h.split("　")[0] for h in heads] == ["12/27（日）", "12/13（日）", "12/6（日）", "11/29（日）", "11/23（月）", "11/22（日）", "11/15（日）", "11/8（日）", "11/1（日）", "10/25（日）"] and "大塩コーチ" in heads[1] and "今村コーチ" in heads[2] and "大塩コーチ" in heads[5] and "体験" in heads[9] and "大塩コーチ" in heads[9] and not any("大島" in h for h in heads), heads)
+    check("前書き：全10回・まとめは「基本」", "全10回分" in t and "「基本」です" in t, t[:300])
+    check("いちばん新しいレッスン（12/27）だけ開いている", a.js("[...document.querySelectorAll('.lesson details')].map(d=>d.open).join(',')") == "true"+",false"*9)
+    check("12/27：ドライバー・アプローチ（手で返さない）・胸を張る", "親指を立てたこぶし1つ〜1つ半" in t and "フェースの向きはそのまま保つ" in t and "少し胸を張る" in t)
     a.js("document.querySelectorAll('.lesson details')[1].open = true")
+    t = a.text("#app")
+    check("12/13：次に意識すること（リズム・左右対称・最下点）とレッスンカルテが開いて見える", "無理にでもかなりゆっくり振る" in t and "レッスンカルテ" in t, t[:300])
+    a.js("document.querySelectorAll('.lesson details')[2].open = true")
     t = a.text("#app")
     check("12/6：伸び上がらない・手首を横に使わない・短く持つ・ヘッドの重さ・ティー35mm", "低いままフィニッシュする" in t and "手首を横に使わず、肩を回して上げ" in t and "短いまま続ける" in t
           and "ヘッドの重さと通り道を感じながら軽く振り" in t and "標準は35mm" in t, t[:300])
@@ -2031,7 +2055,7 @@ def lessons(b, base):
     t = a.text("#app")
     check("12/13：リズム・最下点・足の裏・6I のボール位置・正三角形、レッスンカルテ", "毎回同じリズムで打つのが" in t and "最下点にかけてだんだん速く" in t and "足の裏が浮くのはだめ" in t
           and "ボール1個分くらい左足寄り" in t and "正三角形の頂点" in t and "レッスンカルテ：スイングの再現性向上とスコアメイク戦略" in t and "リズムを整えて同じ動きを繰り返す" in t, t[:300])
-    a.js("document.querySelectorAll('.lesson details')[4].open = true")
+    a.js("document.querySelectorAll('.lesson details')[5].open = true")
     t = a.text("#app")
     check("11/22：次に意識すること（右ひじ・右手首・ボール位置）", "ハーフまで上げたら、右ひじをたたむだけ" in t and "切り返しで右手首をゆるめる" in t and "ボールは左足寄り" in t, t[:300])
     check("11/22：良かった点と、見出しごとの言われたこと", "振り幅とリズムはちょうどいい" in t and "アプローチ（小さいショット）" in t and "ユーティリティ（長いクラブ）" in t)
