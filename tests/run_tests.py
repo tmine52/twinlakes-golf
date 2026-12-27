@@ -1064,7 +1064,7 @@ def club_gen3(b, base):
     check("本人が直した 8I（115）と、ほかの番手は変わらない（1W・3W・5W は v66 の世代6で 185・185・175）",
           d("8I") == 115 and d("1W") == 185 and d("SW") == 60 and d("5W") == 175 and d("3W") == 185)
     check("v34 を飛ばした端末（世代2）でも AW が 90 になる", d("AW") == 90)
-    check("世代が 6 になり、保存される", a.js("R.cv") == 6 and a.js("JSON.parse(localStorage.getItem(SK)).cv") == 6
+    check("世代が 7 になり、保存される", a.js("R.cv") == 7 and a.js("JSON.parse(localStorage.getItem(SK)).cv") == 7
           and a.js("JSON.parse(localStorage.getItem(SK)).clubs.find(c=>c.name==='7I').dist") == 145)
     st = a.text("#status")
     check("変えた番手だけを知らせる（距離は4U・6I・7I・AW、ハーフは 11/25 の値）", "11/21の練習・11/25の練習" in st and "7I 130→145Y" in st and "4U 160→175Y" in st
@@ -1080,7 +1080,7 @@ def club_gen3(b, base):
     old = App(b, base).open()
     old.seed(phone_state(cv=1, clubs=[{"name": "7I", "dist": 99}]))
     check("もっと古い世代の端末は、最初の値（新しい既定値）に戻す",
-          old.js("R.clubs.length") == 12 and old.js("R.clubs.find(c=>c.name==='7I').dist") == 145 and old.js("R.clubs.find(c=>c.name==='AW').dist") == 90 and old.js("R.clubs.find(c=>c.name==='7I').half") == 120 and old.js("R.cv") == 6 and old.js("R.clubs.find(c=>c.name==='3W').dist") == 185)
+          old.js("R.clubs.length") == 12 and old.js("R.clubs.find(c=>c.name==='7I').dist") == 145 and old.js("R.clubs.find(c=>c.name==='AW').dist") == 90 and old.js("R.clubs.find(c=>c.name==='7I').half") == 120 and old.js("R.clubs.find(c=>c.name==='6I').half") == 125 and old.js("R.cv") == 7 and old.js("R.clubs.find(c=>c.name==='3W').dist") == 185)
     old.close()
     c3 = [{"name": n, "dist": d} for n, d in DEF_CLUBS]
     for c in c3:
@@ -1093,7 +1093,7 @@ def club_gen3(b, base):
     st3 = g3.text("#status")
     check("v34 を開いた端末（世代3）は距離は AW だけ変わり、直した 7I（140）は残る。ハーフは入る",
           g3.js("R.clubs.find(c=>c.name==='AW').dist") == 90 and g3.js("R.clubs.find(c=>c.name==='7I').dist") == 140
-          and g3.js("R.cv") == 6 and "AW 85→90Y" in st3 and "7I 140→" not in st3 and "7I ハーフ 125→120Y" in st3, st3)
+          and g3.js("R.cv") == 7 and "AW 85→90Y" in st3 and "7I 140→" not in st3 and "7I ハーフ 125→120Y" in st3, st3)
     g3.close()
 
 
@@ -1342,6 +1342,35 @@ def trend_v46(b, base):
           and rows[-6] == "12/15|35|23%|3 12球に1回|0|3 12球に1回|1 35球に1回|1 35球に1回"
           and rows[-5] == "12/18|120|28%|14 9球に1回|0|13 9球に1回|6 20球に1回|1 120球に1回" and rows[-4].startswith("12/24|95|22%|") and rows[-3].startswith("12/25|98|23%|") and rows[-2].startswith("12/26|99|22%|") and rows[-1].startswith("全体|1474|22%|"), rows)
     check("番手の距離の画面がスマホの幅に収まる", a.width_ok())
+    check("エラーなし", a.errors == [], a.errors)
+    a.close()
+
+
+@test
+def half6i_v96(b, base):
+    """v96：6I のハーフを 155Y → 125Y。保存済みの端末も、155Y のままなら直す。別の値を入れていたら触らない"""
+    a = App(b, base).open()
+    get = "R.clubs.find(c=>c.name==='6I').half"
+    check("新しい端末：6I のハーフは 125Y", a.js(get) == 125 and a.js("R.cv") == 7)
+    st = a.js("JSON.parse(JSON.stringify(R))")
+    for half, want in ((155, 125), (140, 140), (None, None)):
+        s = json.loads(json.dumps(st))
+        s["cv"] = 6
+        for c in s["clubs"]:
+            if c["name"] == "6I":
+                c.pop("half", None)
+                if half:
+                    c["half"] = half
+        rest = [c for c in s["clubs"] if c["name"] != "6I"]
+        a.seed(s)
+        check("前の版で %s だった端末は %s になる。ほかの番手と 6I のスリークォーターは変わらない" % (half, want),
+              a.js("(()=>{const h=" + get + ";return h===undefined?null:h})()") == want and a.js("R.clubs.filter(c=>c.name!=='6I')") == rest
+              and a.js("R.clubs.find(c=>c.name==='6I').dist") == 160 and a.js("R.cv") == 7)
+        if half == 155:
+            check("変えたことを知らせる", "6I ハーフ 155→125Y" in a.text("body"), a.text("body")[:300])
+            a.reload()
+            check("開き直しても 125Y のまま。知らせは繰り返さない", a.js(get) == 125 and "155→125Y" not in a.text("body"))
+    a.tab("clubs")
     check("エラーなし", a.errors == [], a.errors)
     a.close()
 
@@ -2368,7 +2397,7 @@ def practice_v66(b, base):
     g.seed(phone_state(cv=5, clubs=[{"name": n, "dist": v} for n, v in DEF_CLUBS_CV2]))
     st = g.text("#status")
     check("v65 までの端末（世代5）は 1W・3W・5W だけ変わり、知らせる", "12/15までの練習" in st and "1W 180→185Y" in st and "3W 150→185Y" in st and "5W 150→175Y" in st
-          and g.js("R.clubs.find(c=>c.name==='4U').dist") == 160 and g.js("R.cv") == 6, st)
+          and g.js("R.clubs.find(c=>c.name==='4U').dist") == 160 and g.js("R.cv") == 7, st)
     g.tab("clubs")
     check("3W の番手別アドバイスに 12/15 の気づき", "左足が止まっていた球はナイスショット" in g.js("ADV['3W'][1]"))
     check("エラーなし", a.errors == [] and g.errors == [], a.errors + g.errors)
@@ -2673,8 +2702,8 @@ def chart_v77(b, base):
     a = App(b, base, width=360).open()
     a.js("()=>{setCourse('twinlakes');R.swing='h';U.view='advice';U.adv='chart';render()}")
     t = a.text("#app")
-    y = a.js("recDist('6I','h').y")
-    check("どの振りの距離の表か書いてある。6I ハーフは記録の距離も出る", "残り距離から番手を選ぶ（ハーフの距離）" in t and "記録では約%dY" % y in t, t[:500])
+    y = a.js("recDist('5U','h').y")  # v96：6I は設定を記録に合わせたので、5U で確かめる
+    check("どの振りの距離の表か書いてある。5U ハーフは記録の距離も出る。6I は合ったので出ない", "残り距離から番手を選ぶ（ハーフの距離）" in t and "記録では約%dY" % y in t and "記録では約125Y" not in t, t[:500])
     a.tap('[data-swing="f"]')
     check("振りを切り替えると、表も変わる", "（スリークォーターの距離）" in a.text("#app") and a.js("bands('fw').map(x=>x[0]).join()") != "" and a.js("R.swing") == "f")
     check("12番のメモが、谷越えの知らせと食い違わない", "7Iのハーフでは足りない" in t and a.js("()=>{R.swing='f';const x=sureCarry(R.clubs.find(c=>c.name==='7I'));R.swing='h';return x>=110&&sureCarry(R.clubs.find(c=>c.name==='5U'))>=120&&sureCarry(R.clubs.find(c=>c.name==='7I'))<110}"))
@@ -2697,7 +2726,7 @@ def tee_v76(b, base):
     ok = a.js("()=>sureCarry(R.clubs.find(c=>c.name==='5U'))")
     check("「越える」と言う番手は、実際の打球のキャリーの真ん中でも越える（設定が長すぎる 6I は出さない）", "5U（キャリー約%dY）なら越える" % ok in t and real["5U"] >= 120 and real["6I"] < 110 and abs(real["7I"] - cyh) <= 5, [t, real])
     a.js("()=>{R.swing='h';R.holes={};R.cur=2;H(2).shots=[{c:'1W',r:'ok',pen:0,before:300,lie:'fw',sw:'h'}];H(2).arr=1;H(2).rem=152;render()}")
-    check("勧めの番手の設定が記録より10Y以上長いときは、記録の距離も添える", a.text(".sug .c") == "6I" and "6Iのハーフは、練習の記録では約125Y" in a.sug(), a.sug())
+    check("勧めの番手の設定が記録より10Y以上長いときは、記録の距離も添える", a.text(".sug .c") == "5U" and "5Uのハーフは、練習の記録では約155Y" in a.sug(), a.sug())
     check("12番：スリークォーターなら越えるので、知らせない", a.js(S, ["twinlakes", "f", 12]) == "")
     check("8番：「届かなくてよい」ホールは知らせない", a.js(S, ["twinlakes", "h", 8]) == "")
     check("17番：刻む番手（SW）は、越えない番手として扱わない", "SW" not in a.js(S, ["twinlakes", "h", 17]))
