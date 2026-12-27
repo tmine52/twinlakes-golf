@@ -2040,7 +2040,7 @@ def lessons(b, base):
     a.tap('[data-coach="lesson"]')
     t = a.text("#app")
     heads = a.js("[...document.querySelectorAll('.lesson summary')].map(e=>e.textContent)")
-    check("レッスンが新しい順（12/27 → 12/13 → 12/6 → 11/29 → 11/23 → 11/22 → 11/15 → 11/08 → 11/01 → 10/25）", [h.split("　")[0] for h in heads] == ["12/27（日）", "12/13（日）", "12/6（日）", "11/29（日）", "11/23（月）", "11/22（日）", "11/15（日）", "11/8（日）", "11/1（日）", "10/25（日）"] and "大塩コーチ" in heads[1] and "今村コーチ" in heads[2] and "大塩コーチ" in heads[5] and "体験" in heads[9] and "大塩コーチ" in heads[9] and not any("大島" in h for h in heads), heads)
+    check("レッスンが新しい順（12/27 → 12/13 → 12/6 → 11/29 → 11/23 → 11/22 → 11/15 → 11/08 → 11/01 → 10/25）", [h.split("　")[0] for h in heads] == ["12/27（日）", "12/13（日）", "12/6（日）", "11/29（日）", "11/23（月）", "11/22（日）", "11/15（日）", "11/8（日）", "11/1（日）", "10/25（日）"] and "今村コーチ" in heads[0] and "大塩コーチ" in heads[1] and "今村コーチ" in heads[2] and "大塩コーチ" in heads[5] and "体験" in heads[9] and "大塩コーチ" in heads[9] and not any("大島" in h for h in heads), heads)
     check("前書き：全10回・まとめは「基本」", "全10回分" in t and "「基本」です" in t, t[:300])
     check("いちばん新しいレッスン（12/27）だけ開いている", a.js("[...document.querySelectorAll('.lesson details')].map(d=>d.open).join(',')") == "true"+",false"*9)
     check("12/27：ドライバー・アプローチ（手で返さない）・胸を張る", "親指を立てたこぶし1つ〜1つ半" in t and "フェースの向きはそのまま保つ" in t and "少し胸を張る" in t)
