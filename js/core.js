@@ -21,7 +21,7 @@
 /* ---- 保存場所 ---- */
 const OLD_KEY = "twinlakes-v1"; // v28 までの保存場所（引き継ぎのために読むだけ。消さない）
 const KEY = "golf-kouryaku-v1"; // 今の保存場所
-const CV = 6; // 番手の一覧の世代。世代2以上の端末は CLUB_UPDS の番手だけを変え、それより古い端末は最初の値に戻す
+const CV = 7; // 番手の一覧の世代。世代2以上の端末は CLUB_UPDS の番手だけを変え、それより古い端末は最初の値に戻す
 
 /**
  * v28 までの保存場所に記録があり、今の保存場所がまだ空なら、中身をコピーする。
@@ -274,6 +274,14 @@ function upgradeClubs(from) {
       const c = R.clubs.find((k) => k.name === name);
       if (c && !(c.half > 0)) {
         ch.push(name + " ハーフ " + halfOf(c) + "→" + d + "Y");
+        c.half = d;
+      }
+    });
+    // v96：ハーフの測り直し。前の値のままの番手だけ変える（本人が別の値を入れていたら触らない）
+    (u.halfFix || []).forEach(([name, was, d]) => {
+      const c = R.clubs.find((k) => k.name === name);
+      if (c && c.half === was) {
+        ch.push(name + " ハーフ " + was + "→" + d + "Y");
         c.half = d;
       }
     });
